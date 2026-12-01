@@ -1212,6 +1212,31 @@ class TestReadVersionInfo:
         assert version_dir_val == "cann"
 
     @staticmethod
+    def test_read_version_info_with_release_channel_line(tmp_path):
+        """version.info 插入 release_channel 行后仍按行位置正确解析前两行。
+
+        组装侧只按行位置读 line1=Version、line2=version_dir，release_channel
+        必须位于 version_dir 之后，该读取器无需感知新字段。
+        """
+        version_dir = tmp_path / "share" / "info" / "test"
+        version_dir.mkdir(parents=True)
+        (version_dir / "version.info").write_text(
+            "Version=9.2.0-beta.1\n"
+            "version_dir=cann\n"
+            "release_channel=beta\n"
+            'required_package_runtime_version=">=8.5"\n'
+            "repository_url=https://example.com/cann/runtime\n"
+            "commit_id=" + "a" * 40 + "\n"
+            "timestamp=20260430_090000123\n"
+        )
+
+        version, version_dir_val = pkg_parser.read_version_info(
+            str(tmp_path), {"install_script": "share/info/test/script/install.sh"}
+        )
+        assert version == "9.2.0-beta.1"
+        assert version_dir_val == "cann"
+
+    @staticmethod
     def test_read_version_info_invalid_format(tmp_path):
         """version.info 中版本号含非法字符时抛 VersionFormatNotMatch。"""
         version_dir = tmp_path / "share" / "info" / "test"

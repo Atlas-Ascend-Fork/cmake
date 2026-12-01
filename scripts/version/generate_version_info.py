@@ -25,12 +25,25 @@ from typing import Dict, Iterable, Iterator, List, Optional, Tuple
 REPOSITORY_URL_FIELD = "repository_url"
 COMMIT_ID_FIELD = "commit_id"
 REPO_INFO_FIELDS = (REPOSITORY_URL_FIELD, COMMIT_ID_FIELD)
+RELEASE_CHANNEL_FIELD = "release_channel"
+# 发布渠道白名单：release（正式）/ beta、rc、alpha（预发布）/ preview（预览）/
+# weekly、nightly、daily、dev（开发族）。取值派生规则见 get_release_channel。
+ALLOWED_CHANNELS = frozenset(
+    {"release", "beta", "rc", "alpha", "preview", "weekly", "nightly", "daily", "dev"}
+)
 
 _COMMIT_ID_PATTERN = re.compile(r"^[0-9a-fA-F]{40}$")
 _PKG_NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+$")
 _EXTRA_FIELD_PATTERN = re.compile(r"^([A-Za-z0-9_.-]+)=([^\n\r]+)$")
 _RESERVED_EXTRA_FIELD_KEYS = frozenset(
-    {"version", "version_dir", "timestamp", "repository_url", "commit_id"}
+    {
+        "version",
+        "version_dir",
+        "release_channel",
+        "timestamp",
+        "repository_url",
+        "commit_id",
+    }
 )
 _RESERVED_EXTRA_FIELD_PREFIX = "required_package_"
 
@@ -137,6 +150,36 @@ def resolve_repo_info(
     )
 
 
+# 预发布后缀判定（与消费侧 check_build_dependencies.py 的 _SELF_PRERELEASE_PATTERN
+# 为同一契约，两侧同步修改并以相同测试向量固化）。
+_PRERELEASE_PATTERN = re.compile(r"-(beta|rc|alpha)(?:[.\-]|\d|$)")
+
+
+def parse_version_prerelease(version: str) -> Optional[str]:
+    """解析版本号的预发布渠道（beta/rc/alpha），无预发布后缀返回 None。"""
+    match = _PRERELEASE_PATTERN.search(version.lower())
+    return match.group(1) if match else None
+
+
+def get_release_channel(version: str) -> str:
+    """派生发布渠道：Version 预发布后缀 > CANN_RELEASE_CHANNEL 环境变量 > 缺省 release。
+
+    预发布版本（beta/rc/alpha 后缀）恒按后缀标注，环境变量不覆盖——预发布分支
+    构建不受流水线 export 范围影响；CANN_RELEASE_CHANNEL 是无后缀版本的显式标注
+    入口（weekly 族"构建自 HEAD"断言 / 正式方向标注）。变量名带 CANN_ 前缀，
+    与 CANN_REPO_INFO_GEN_SCRIPT 等框架环境变量同惯例，避免与无关工具链的
+    通用同名变量（RELEASE_CHANNEL）冲突导致白名单误伤。缺省 release（fail-open）。
+    仅非法值构建失败（白名单 fail-fast，后缀存在时同样校验）。
+    """
+    channel = os.environ.get("CANN_RELEASE_CHANNEL")
+    if channel and channel.lower() not in ALLOWED_CHANNELS:
+        raise ValueError(f"Invalid CANN_RELEASE_CHANNEL: {channel}")
+    suffix_channel = parse_version_prerelease(version)
+    if suffix_channel:
+        return suffix_channel
+    return channel.lower() if channel else "release"
+
+
 def gen_version_info_content(
     version: str,
     deps: Iterable[str],
@@ -148,6 +191,7 @@ def gen_version_info_content(
     extra_fields = normalize_extra_fields(extra_fields or ())
     yield f"Version={version}"
     yield "version_dir=cann"
+    yield f"{RELEASE_CHANNEL_FIELD}={get_release_channel(version)}"
     deps_iter = iter(deps)
     for dep_pkg in deps_iter:
         dep_info = next(deps_iter)
