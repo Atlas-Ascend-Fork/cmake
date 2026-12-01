@@ -11,6 +11,8 @@
 import json
 from pathlib import Path
 import os
+import subprocess
+import sys
 
 from .. import merge_binary_info_config as mbic
 
@@ -142,3 +144,84 @@ def test_parse_args_rejects_input_files_combined_with_base_or_update():
     except SystemExit:
         return
     raise AssertionError("expected SystemExit")
+
+
+def test_cli_deduplicates_replayed_dsl_shard_with_first_priority(tmp_path):
+    op = "SparseFlashMlaN64Sparse"
+    first = {
+        "simplifiedKey": [f"{op}/d=0,p=1/" + "a" * 64],
+        "binPath": "x/a.o",
+    }
+    second = {
+        "simplifiedKey": [f"{op}/d=0,p=1/" + "b" * 64],
+        "binPath": "x/b.o",
+    }
+    replay = dict(reversed(list(second.items())))
+    inputs = []
+    for index, (row, marker) in enumerate(
+        [
+            (first, "first"),
+            (second, "second"),
+            (replay, "second"),
+        ]
+    ):
+        source = tmp_path / f"shard-{index}.json"
+        source.write_text(
+            json.dumps({op: {"binaryList": [row], "marker": marker}}), encoding="utf-8"
+        )
+        inputs.append(str(source))
+    output = tmp_path / "merged.json"
+    result = subprocess.run(
+        [
+            sys.executable,
+            mbic.__file__,
+            "--input-files",
+            *inputs,
+            "--output-file",
+            str(output),
+            "--priority",
+            "first",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(output.read_text(encoding="utf-8"))[op] == {
+        "binaryList": [second, first],
+        "marker": "first",
+    }
+
+
+def test_merge_single_file_preserves_all_asc_records(tmp_path):
+    first = {"simplifiedKey": ["Add/d=0,p=1/1,2"], "binPath": "x/a.o"}
+    second = dict(first, binPath="x/b.o")
+    source = tmp_path / "summary.json"
+    source.write_text(json.dumps({"Add": {"binaryList": [first, first, second]}}))
+    assert mbic.merge_files([str(source)])["Add"]["binaryList"] == [
+        first,
+        first,
+        second,
+    ]
+
+
+def test_cli_rejects_conflicting_dsl_rows_without_writing_output(tmp_path, capsys):
+    key = "SparseFlashMlaN64Sparse/d=0,p=1/" + "a" * 64
+    left = tmp_path / "left.json"
+    right = tmp_path / "right.json"
+    output = tmp_path / "binary_info_config.json"
+    for path, binary in ((left, "x/a.o"), (right, "x/b.o")):
+        row = {"simplifiedKey": [key], "binPath": binary}
+        path.write_text(json.dumps({"SparseFlashMlaN64Sparse": {"binaryList": [row]}}))
+    assert not mbic.main(
+        [
+            "--base-file",
+            str(left),
+            "--update-file",
+            str(right),
+            "--output-file",
+            str(output),
+        ]
+    )
+    assert key in capsys.readouterr().err
+    assert not output.exists()
