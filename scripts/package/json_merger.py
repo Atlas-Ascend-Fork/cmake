@@ -49,6 +49,16 @@ def merge_binlist(base_content: dict, update_content: dict) -> dict:
     # 复制base内容并合并binList
     merged_content = base_content.copy()
     merged_content["binList"] = binlist_base + binlist_update
+
+    # 任一方配置了binListWithLoadPriority时才合并该键，避免给不含该键的场景引入空键
+    if (
+        "binListWithLoadPriority" in base_content
+        or "binListWithLoadPriority" in update_content
+    ):
+        merged_content["binListWithLoadPriority"] = base_content.get(
+            "binListWithLoadPriority", []
+        ) + update_content.get("binListWithLoadPriority", [])
+
     return merged_content
 
 

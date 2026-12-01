@@ -66,6 +66,46 @@ def test_merge_binlist_basic():
     assert "extra" not in merged
 
 
+def test_merge_binlist_load_priority_both_sides():
+    base = {"binList": [1], "binListWithLoadPriority": ["p1"]}
+    update = {"binList": [2], "binListWithLoadPriority": ["p2"]}
+
+    merged = json_merger.merge_binlist(base, update)
+
+    # 双方均配置时按先 base 后 update 的顺序拼接
+    assert merged["binListWithLoadPriority"] == ["p1", "p2"]
+
+
+def test_merge_binlist_load_priority_only_base():
+    base = {"binList": [1], "binListWithLoadPriority": ["p1"]}
+    update = {"binList": [2]}
+
+    merged = json_merger.merge_binlist(base, update)
+
+    # 仅 base 配置时保留 base 的优先级列表
+    assert merged["binListWithLoadPriority"] == ["p1"]
+
+
+def test_merge_binlist_load_priority_only_update():
+    base = {"binList": [1]}
+    update = {"binList": [2], "binListWithLoadPriority": ["p2"]}
+
+    merged = json_merger.merge_binlist(base, update)
+
+    # 仅 update 配置时保留 update 的优先级列表
+    assert merged["binListWithLoadPriority"] == ["p2"]
+
+
+def test_merge_binlist_load_priority_absent_not_introduced():
+    base = {"binList": [1]}
+    update = {"binList": [2]}
+
+    merged = json_merger.merge_binlist(base, update)
+
+    # 双方均未配置时不引入空键
+    assert "binListWithLoadPriority" not in merged
+
+
 def test_main_full_flow(tmp_path: Path):
     base = {"binList": [1]}
     update = {"binList": [2, 3]}
