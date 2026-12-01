@@ -30,11 +30,13 @@ class TestGenVersionInfoContent:
     def test_basic_content_no_deps(monkeypatch):
         """Test generating content without dependencies and without tagInfo env var."""
         monkeypatch.delenv("tagInfo", raising=False)
+        monkeypatch.delenv("CANN_RELEASE_CHANNEL", raising=False)
 
         content = list(generate_version_info.gen_version_info_content("1.0.0", []))
 
         assert content[0] == "Version=1.0.0"
         assert content[1] == "version_dir=cann"
+        assert content[2] == "release_channel=release"
         assert content[-2].startswith("timestamp=")
         assert content[-1] == ""
 
@@ -42,6 +44,7 @@ class TestGenVersionInfoContent:
     def test_content_with_single_dep(monkeypatch):
         """Test generating content with a single dependency pair."""
         monkeypatch.delenv("tagInfo", raising=False)
+        monkeypatch.delenv("CANN_RELEASE_CHANNEL", raising=False)
 
         content = list(
             generate_version_info.gen_version_info_content("2.0.0", ["pkg1", "1.1.0"])
@@ -49,7 +52,8 @@ class TestGenVersionInfoContent:
 
         assert content[0] == "Version=2.0.0"
         assert content[1] == "version_dir=cann"
-        assert content[2] == 'required_package_pkg1_version="1.1.0"'
+        assert content[2] == "release_channel=release"
+        assert content[3] == 'required_package_pkg1_version="1.1.0"'
         assert content[-2].startswith("timestamp=")
         assert content[-1] == ""
 
@@ -57,15 +61,17 @@ class TestGenVersionInfoContent:
     def test_content_with_multiple_deps(monkeypatch):
         """Test generating content with multiple dependency pairs."""
         monkeypatch.delenv("tagInfo", raising=False)
+        monkeypatch.delenv("CANN_RELEASE_CHANNEL", raising=False)
 
         deps = ["pkg1", "1.0.0", "pkg2", "2.0.0", "pkg3", "3.0.0"]
         content = list(generate_version_info.gen_version_info_content("3.0.0", deps))
 
         assert content[0] == "Version=3.0.0"
         assert content[1] == "version_dir=cann"
-        assert content[2] == 'required_package_pkg1_version="1.0.0"'
-        assert content[3] == 'required_package_pkg2_version="2.0.0"'
-        assert content[4] == 'required_package_pkg3_version="3.0.0"'
+        assert content[2] == "release_channel=release"
+        assert content[3] == 'required_package_pkg1_version="1.0.0"'
+        assert content[4] == 'required_package_pkg2_version="2.0.0"'
+        assert content[5] == 'required_package_pkg3_version="3.0.0"'
         assert content[-2].startswith("timestamp=")
         assert content[-1] == ""
 
@@ -106,15 +112,121 @@ class TestGenVersionInfoContent:
     def test_empty_deps_list(monkeypatch):
         """Test with empty deps list - should not generate any required_package lines."""
         monkeypatch.delenv("tagInfo", raising=False)
+        monkeypatch.delenv("CANN_RELEASE_CHANNEL", raising=False)
 
         content = list(generate_version_info.gen_version_info_content("1.0.0", []))
 
-        # Should have: Version, version_dir, timestamp, and empty line
-        assert len(content) == 4
+        # Should have: Version, version_dir, release_channel, timestamp, and empty line
+        assert len(content) == 5
         assert content[0] == "Version=1.0.0"
         assert content[1] == "version_dir=cann"
+        assert content[2] == "release_channel=release"
         assert content[-2].startswith("timestamp=")
         assert content[-1] == ""
+
+
+class TestReleaseChannel:
+    """Tests for release_channel field derivation."""
+
+    @staticmethod
+    def test_channel_from_env(monkeypatch):
+        """CANN_RELEASE_CHANNEL env var should take effect for dev builds."""
+        monkeypatch.delenv("tagInfo", raising=False)
+        monkeypatch.setenv("CANN_RELEASE_CHANNEL", "weekly")
+
+        content = list(generate_version_info.gen_version_info_content("9.2.0", []))
+
+        assert content[2] == "release_channel=weekly"
+
+    @staticmethod
+    def test_channel_from_env_case_insensitive(monkeypatch):
+        """CANN_RELEASE_CHANNEL env var should be lowercased."""
+        monkeypatch.delenv("tagInfo", raising=False)
+        monkeypatch.setenv("CANN_RELEASE_CHANNEL", "Weekly")
+
+        content = list(generate_version_info.gen_version_info_content("9.2.0", []))
+
+        assert content[2] == "release_channel=weekly"
+
+    @staticmethod
+    def test_channel_env_invalid_raises(monkeypatch):
+        """Invalid CANN_RELEASE_CHANNEL should fail fast at generation time."""
+        monkeypatch.delenv("tagInfo", raising=False)
+        monkeypatch.setenv("CANN_RELEASE_CHANNEL", "maybe")
+
+        with pytest.raises(ValueError, match="Invalid CANN_RELEASE_CHANNEL"):
+            list(generate_version_info.gen_version_info_content("9.2.0", []))
+
+        # 后缀存在时环境变量不参与派生，但非法值仍 fail-fast
+        with pytest.raises(ValueError, match="Invalid CANN_RELEASE_CHANNEL"):
+            list(generate_version_info.gen_version_info_content("9.2.0-beta.2", []))
+
+    @staticmethod
+    def test_channel_suffix_wins_over_env(monkeypatch):
+        """Pre-release versions keep their suffix channel regardless of CANN_RELEASE_CHANNEL.
+
+        预发布分支构建不受流水线 export 范围影响（weekly/release 均不覆盖 beta 标注）。
+        """
+        monkeypatch.delenv("tagInfo", raising=False)
+
+        for env_value in ("weekly", "release", "beta"):
+            monkeypatch.setenv("CANN_RELEASE_CHANNEL", env_value)
+            content = list(
+                generate_version_info.gen_version_info_content("9.2.0-beta.2", [])
+            )
+            assert content[2] == "release_channel=beta"
+
+    @staticmethod
+    def test_channel_env_matching_version_suffix(monkeypatch):
+        """CANN_RELEASE_CHANNEL equal to the derived suffix channel is an explicit confirmation."""
+        monkeypatch.delenv("tagInfo", raising=False)
+        monkeypatch.setenv("CANN_RELEASE_CHANNEL", "beta")
+
+        content = list(
+            generate_version_info.gen_version_info_content("9.2.0-beta.2", [])
+        )
+
+        assert content[2] == "release_channel=beta"
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        "version,expected",
+        [
+            ("9.2.0", "release"),
+            ("9.2.0-beta.1", "beta"),
+            ("9.2.0-rc.2", "rc"),
+            ("9.2.0-alpha.3", "alpha"),
+            ("9.2.0-BETA.1", "beta"),
+            ("9.2.0-rc1", "rc"),
+            ("9.2.0-beta", "beta"),
+            ("9.2.0-betamax", "release"),
+        ],
+    )
+    def test_channel_from_version_suffix(monkeypatch, version, expected):
+        """Channel should derive from version pre-release suffix, default release."""
+        monkeypatch.delenv("tagInfo", raising=False)
+        monkeypatch.delenv("CANN_RELEASE_CHANNEL", raising=False)
+
+        content = list(generate_version_info.gen_version_info_content(version, []))
+
+        assert content[2] == f"release_channel={expected}"
+
+    @staticmethod
+    def test_channel_position_after_version_dir(monkeypatch):
+        """release_channel must sit right after version_dir (positional read safety)."""
+        monkeypatch.delenv("tagInfo", raising=False)
+        monkeypatch.delenv("CANN_RELEASE_CHANNEL", raising=False)
+
+        content = list(
+            generate_version_info.gen_version_info_content(
+                "9.2.0", ["runtime", ">=9.2"]
+            )
+        )
+
+        assert content[0].startswith("Version=")
+        assert content[1] == "version_dir=cann"
+        assert content[2] == "release_channel=release"
+        assert content[3] == 'required_package_runtime_version=">=9.2"'
 
 
 class TestMain:
@@ -816,6 +928,7 @@ class TestExtraFields:
         [
             "Version=9.9.9",
             "version_dir=evil",
+            "release_channel=weekly",
             "timestamp=19700101_000000",
             "repository_url=https://example.com",
             "commit_id=" + "a" * 40,

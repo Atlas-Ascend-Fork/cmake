@@ -31,6 +31,10 @@
 
 声明包名和版本号。必须在其它 `set_cann_*` 函数之前调用。
 
+**包名必须与 `check_cann_pkg_build_deps(pkg_name)` 使用的名字一致**（如 ops-cv 仓
+在 version.cmake 中声明的包名为 `ops_cv`），否则按包名存储的
+`CANN_VERSION_<pkg>_*` 等变量会静默失配。
+
 ```cmake
 set_cann_package(runtime VERSION "8.0.0")
 ```
@@ -50,6 +54,19 @@ set_cann_build_dependencies(runtime "CUR_MAJOR_MINOR_VER")
 ### `check_cann_pkg_build_deps(pkg_name)`
 
 检查构建依赖是否满足。调用 `scripts/version/check_build_dependencies.py`。仅 `TOPLEVEL_PROJECT ON` 时生效。
+
+版本约束比对通过后，对已安装 toolkit 内的开发版/预发布基底追加时效检查（仅 WARNING，
+不阻断构建；版本不匹配只给既有版本告警，避免双重告警）：
+
+- **渠道豁免**：基底 version.info 的 `release_channel` 为开发族（weekly/nightly/daily/dev）
+  或预发布族（beta/rc/alpha）时对所有构建仓生效；release（正式）、preview 及字段
+  缺失/异常值（老产物）一律豁免（fail-open）。
+- **版本线判定**（预发布族）：基底与当前源码的版本线（X.Y.Z strip 后）不一致 →
+  跨线告警（与日期无关）；同线且当前源码带预发布后缀（预发布分支）→ 配套自洽放行。
+- **日期新鲜度**：容差 = 渠道发布周期（weekly 族 7 天、beta/rc/alpha 30 天）。
+  检查脚本从源码目录（`--project-dir`，由本函数传入 `PROJECT_SOURCE_DIR`）探测
+  git HEAD 提交日作为锚点（精确模式，基底落后代码超过容差才提示）；
+  git 不可得（tarball/非 git 检出）时按当前时间回退（墙钟模式）。
 
 ### `check_cann_build_tool(tool_name [HINT <message>])`
 
@@ -179,8 +196,20 @@ clone_cann_target(ORIGIN ccl_kernel OUTPUT aicpu_custom IGNORE_PROP LINK_LIBRARI
 ### `add_cann_version_info_targets([EXTRA_FIELDS <key=value>...])`
 
 为每个已声明的包生成 `version.<pkg>.info` 文件的自定义目标。文件内容依次为
-`Version`、`version_dir`、运行依赖版本、`repository_url`、`commit_id`、`timestamp`；
-`repository_url` 与 `commit_id` 同进同出，位于 `timestamp` 之前。
+`Version`、`version_dir`、`release_channel`、运行依赖版本、`repository_url`、`commit_id`、
+`timestamp`；`repository_url` 与 `commit_id` 同进同出，位于 `timestamp` 之前。
+
+`release_channel` 标识发布渠道，取值 `release`/`beta`/`rc`/`alpha`/`preview`/
+`weekly`/`nightly`/`daily`/`dev`，按优先级派生：`CANN_RELEASE_CHANNEL` 环境变量
+（开发流水线对 weekly 族显式设置，非法值构建失败；仅作用于无后缀版本——预发布
+版本（beta/rc/alpha 后缀）恒按后缀标注，不受环境变量影响。变量名带 `CANN_`
+前缀与框架其他环境变量同惯例，避免与无关工具链的通用同名变量冲突）>
+`Version` 预发布后缀（`-beta.N`/`-rc.N`/`-alpha.N` 自动派生）> 缺省 `release`。
+消费方（构建依赖时效检查）依据该字段豁免或收紧开发版/预发布基底，见
+`check_cann_pkg_build_deps`。
+注意 `CANN_RELEASE_CHANNEL`/`tagInfo` 等环境变量不参与增量构建跟踪（`DEPENDS`
+仅含 version.cmake 与生成脚本）：切换渠道/tag 重新打包时需 touch `version.cmake`
+或清理构建目录。
 
 仓库信息采用"生产者 → JSON → 消费者"两级流水线：构建期运行生产者脚本生成
 `${CMAKE_BINARY_DIR}/repo_info.<pkg>.json`，消费者只做 schema 校验并直接消费。
@@ -226,8 +255,8 @@ build.sh 无透传参数的场景，env 派生值不回写 cache（每次 config
 多仓联编时按 `CANN_PACKAGE_DIR_<pkg>` 映射解析组件仓目录，单仓时使用调用点源码目录。
 
 可选参数 `EXTRA_FIELDS`（可多个 `key=value`）：按给定顺序追加到 `timestamp` 之后，
-用于组件专有字段，框架不解释其业务含义。保留键（`Version`、`version_dir`、`timestamp`、
-`repository_url`、`commit_id` 及 `required_package_` 前缀）不可注入；关键词拼错或缺少值会
+用于组件专有字段，框架不解释其业务含义。保留键（`Version`、`version_dir`、`release_channel`、
+`timestamp`、`repository_url`、`commit_id` 及 `required_package_` 前缀）不可注入；关键词拼错或缺少值会
 在 configure 阶段报错。示例：
 
 ```cmake

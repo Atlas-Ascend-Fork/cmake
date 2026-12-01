@@ -115,6 +115,11 @@ bash build.sh --pkgs=npu-runtime --build_host_only
 build.sh 执行目录混淆）；组件仓单仓 `build.sh` 无透传参数时，可
 `export CANN_REPO_INFO_GEN_SCRIPT=/abs/path/producer.py`（优先级：`-D` > 环境变量）。
 
+`version.info` 的 `release_channel` 标识发布渠道（weekly 族/预发布族/正式）：开发/weekly
+流水线需显式设置 `CANN_RELEASE_CHANNEL=weekly`（或 nightly），预发布与正式版本由
+`Version` 后缀或缺省值自动派生，流水线零改动；开发产物的时效检查依赖该字段（见
+`docs/framework/public-api.md` 的 `check_cann_pkg_build_deps`）。
+
 ## 构建产物
 
 - 构建目录：`build/`

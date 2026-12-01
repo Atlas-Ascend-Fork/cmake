@@ -773,12 +773,18 @@ function(set_cann_run_dependencies pkg_name depend)
 endfunction()
 
 # 检查构建依赖
+# 版本约束比对通过后，对开发版/预发布基底追加时效检查（渠道豁免 → 版本线判定 → 日期新鲜度，
+# 见 scripts/version/check_build_dependencies.py）。脚本从源码目录（--project-dir）探测
+# git HEAD 提交日启用精确模式，git 不可得（tarball/非 git 检出）时自动回退墙钟模式。
 function(check_cann_pkg_build_deps pkg_name)
     if(NOT TOPLEVEL_PROJECT)
         return()
     endif()
     execute_process(
-        COMMAND python3 ${CANN_CMAKE_DIR}/scripts/version/check_build_dependencies.py "${ASCEND_INSTALL_PATH}" ${CANN_VERSION_${pkg_name}_BUILD_DEPS}
+        COMMAND python3 ${CANN_CMAKE_DIR}/scripts/version/check_build_dependencies.py
+                "${ASCEND_INSTALL_PATH}" ${CANN_VERSION_${pkg_name}_BUILD_DEPS}
+                "--project-dir=${PROJECT_SOURCE_DIR}"
+                --self-version=${CANN_VERSION_${pkg_name}_VERSION}
         RESULT_VARIABLE result
     )
     if(result)
