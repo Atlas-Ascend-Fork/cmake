@@ -15,8 +15,13 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
 from typing import List
+
+
+# ASC 也使用 simplifiedKeyMode 2。OpKit Device key 以 SHA-256 摘要结尾。
+_DSL_DEVICE_KEY = re.compile(r"[A-Za-z][A-Za-z0-9]*/d=[0-9]+,p=[0-9]+/[0-9a-f]{64}")
 
 
 def load_json_file(json_file: str):
@@ -65,8 +70,34 @@ def _merge_binary_list(base_op, update_op):
     ]
 
 
+def _unique_dsl_records(operator, rows):
+    """仅去除相同的 DSL Device 记录，拒绝同 key 对应的不同记录。"""
+    seen = {}
+    unique = []
+    for row in rows:
+        keys = row.get("simplifiedKey") if isinstance(row, dict) else None
+        if isinstance(keys, list):
+            matching = {
+                key
+                for key in keys
+                if isinstance(key, str) and _DSL_DEVICE_KEY.fullmatch(key)
+            }
+            if matching:
+                identity = json.dumps(row, sort_keys=True)
+                for key in matching & seen.keys():
+                    if seen[key] != identity:
+                        raise ValueError(
+                            f"{operator}: conflicting DSL device key {key}"
+                        )
+                if matching <= seen.keys():
+                    continue
+                seen.update(dict.fromkeys(matching, identity))
+        unique.append(row)
+    return unique
+
+
 def merge_files(files: List[str], priority: str = "last"):
-    """顺序读取配置，first反转每次覆盖的方向。"""
+    """顺序合并配置，然后校验并去除重复的 DSL Device 记录。"""
     if not files:
         return {}
     first, *remaining = files
@@ -75,6 +106,9 @@ def merge_files(files: List[str], priority: str = "last"):
         incoming = load_json_file(filename)
         pair = (incoming, merged) if priority == "first" else (merged, incoming)
         merged = update_config(*pair)
+    for operator, config in merged.items():
+        if isinstance(config, dict) and isinstance(config.get("binaryList"), list):
+            config["binaryList"] = _unique_dsl_records(operator, config["binaryList"])
     return merged
 
 
@@ -106,7 +140,12 @@ def main(argv: List[str]) -> bool:
     """两种输入模式共享同一优先级处理路径。"""
     args = parse_args(argv)
     sources = args.input_files or [args.base_file, args.update_file]
-    save_json_file(args.output_file, merge_files(sources, args.priority))
+    try:
+        result = merge_files(sources, args.priority)
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return False
+    save_json_file(args.output_file, result)
     return True
 
 
