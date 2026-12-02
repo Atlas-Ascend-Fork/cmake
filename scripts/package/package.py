@@ -22,7 +22,6 @@ from collections import defaultdict
 from functools import partial
 from itertools import chain
 from typing import Iterator, List, Set, Tuple
-import shlex
 import json
 
 from utils import pkg_utils
@@ -280,14 +279,13 @@ def generate_hash_list(target_conf, hash_cfg_str, release_dir):
     dst_path = os.path.join(release_dir, target_conf.get("dst_path", ""))
 
     dst_full_path = os.path.join(dst_path, target_name)
-    hash_cmd = "sha256sum " + dst_full_path
-    cmd_list = shlex.split(hash_cmd)
+    cmd_list = ["sha256sum", dst_full_path]
     process = subprocess.run(
         cmd_list, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
     )
     stat, output = process.returncode, process.stdout
     if stat != 0:
-        CommLog.cilog_error("get_image_hash command: %s", hash_cmd)
+        CommLog.cilog_error("get_image_hash command: %s", " ".join(cmd_list))
         CommLog.cilog_info("get_image_hash failed!(%s)", output)
         return False, None
     hash_value = output.split()[0]
@@ -304,14 +302,13 @@ def generate_hash_file(delivery_dir, hash_list):
     """
     hash_path = os.path.join(delivery_dir, "bin_hash.cfg")
     if not os.path.exists(hash_path):
-        cmd = "touch " + hash_path
-        cmd_list = shlex.split(cmd)
+        cmd_list = ["touch", hash_path]
         process = subprocess.run(
             cmd_list, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
         )
         stat, output = process.returncode, process.stdout
         if stat != 0:
-            CommLog.cilog_error("%s failed!", cmd)
+            CommLog.cilog_error("%s failed!", " ".join(cmd_list))
             CommLog.cilog_info("%s", output)
             return False
     with open(os.path.join(hash_path), "w") as fw:
