@@ -10,13 +10,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-import json
-import argparse
 import os
 import platform
 from typing import List
-
-from utils.comm_log import CommLog
 
 # 特殊模块列表，需要维护数据库
 SPECIAL_MODULES = {"EngineeringCommon", "DevlibCommon", "SetEnvCommon"}
@@ -299,55 +295,3 @@ def generate_set_permission(items, version, script_dir=None) -> List[str]:
         lines.append("    fi")
         lines.append("fi")
     return lines
-
-
-def main():
-    parser = argparse.ArgumentParser(
-        description="Generate postinst and prerm from modules.txt"
-    )
-    parser.add_argument(
-        "--package-name",
-        required=True,
-        help="Name of the package (e.g., cann-npu-runtime)",
-    )
-    parser.add_argument(
-        "--modules-file",
-        required=True,
-        help="JSON file containing module symlinks (modules.txt)",
-    )
-    parser.add_argument(
-        "--output-postinst", required=True, help="Output path for postinst script"
-    )
-    parser.add_argument(
-        "--output-prerm", required=True, help="Output path for prerm script"
-    )
-    parser.add_argument(
-        "--source_dir", metavar="source_dir", required=True, help="source dir."
-    )
-    args = parser.parse_args()
-
-    with open(args.modules_file, "r") as f:
-        modules_data = json.load(
-            f
-        )  # 格式: {"ModuleName": [{"target": "...", "link": "..."}, ...]}
-
-    postinst_content = generate_postinst(
-        args.package_name, "9.0.0", modules_data, source_dir=args.source_dir
-    )
-    prerm_content = generate_prerm(
-        args.package_name, "9.0.0", modules_data, source_dir=args.source_dir
-    )
-
-    with open(args.output_postinst, "w") as f:
-        f.write(postinst_content)
-    os.chmod(args.output_postinst, 0o755)
-
-    with open(args.output_prerm, "w") as f:
-        f.write(prerm_content)
-    os.chmod(args.output_prerm, 0o755)
-
-    CommLog.cilog_info("Generated: %s, %s", args.output_postinst, args.output_prerm)
-
-
-if __name__ == "__main__":
-    main()
