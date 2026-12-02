@@ -13,10 +13,13 @@ include(${CMAKE_CURRENT_LIST_DIR}/pkg_func.cmake)
 
 set(CMAKE_SYSTEM_PROCESSOR ${CPACK_TARGET_ARCH})
 # 设置 makeself 路径
-set(MAKESELF_EXE ${CPACK_MAKESELF_PATH}/makeself.sh)
-set(MAKESELF_HEADER_EXE ${CPACK_MAKESELF_PATH}/makeself-header.sh)
-if(NOT MAKESELF_EXE)
-    message(FATAL_ERROR "makeself not found!")
+set(MAKESELF_EXE "${CPACK_MAKESELF_PATH}/makeself.sh")
+set(MAKESELF_HEADER_EXE "${CPACK_MAKESELF_PATH}/makeself-header.sh")
+if(NOT EXISTS "${MAKESELF_EXE}")
+    message(FATAL_ERROR "makeself not found: ${MAKESELF_EXE}")
+endif()
+if(NOT EXISTS "${MAKESELF_HEADER_EXE}")
+    message(FATAL_ERROR "makeself header not found: ${MAKESELF_HEADER_EXE}")
 endif()
 
 list(LENGTH CPACK_COMPONENTS_ALL len_components)
