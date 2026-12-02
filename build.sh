@@ -83,6 +83,20 @@ resolve_toolchain_file() {
   fi
 }
 
+require_non_empty_value() {
+  if [[ -z "$2" ]]; then
+    echo "error: $1 cannot be empty."
+    exit 1
+  fi
+}
+
+require_positive_integer() {
+  if [[ ! "$2" =~ ^[0-9]+$ ]] || [[ ${#2} -gt 10 ]] || (( 10#$2 < 1 || 10#$2 > 2147483647 )); then
+    echo "error: $1 requires a positive integer: $2"
+    exit 1
+  fi
+}
+
 # parse and set options
 checkopts() {
   VERBOSE="0"
@@ -122,7 +136,8 @@ checkopts() {
         exit 0
         ;;
       -j)
-        THREAD_NUM="$2"
+        require_positive_integer "$1" "$2"
+        THREAD_NUM=$((10#$2))
         shift 2
         ;;
       -v | --verbose)
@@ -130,10 +145,12 @@ checkopts() {
         shift
         ;;
       --pkgs)
+        require_non_empty_value "$1" "$2"
         trans_commas "CANN_PACKAGES" "$2"
         shift 2
         ;;
       --superbuild-config)
+        require_non_empty_value "$1" "$2"
         CANN_SUPERBUILD_CONFIG="$2"
         shift 2
         ;;
@@ -162,22 +179,24 @@ checkopts() {
         shift 2
         ;;
       --cann_path | -p)
-        CANN_PATH="$(realpath "$2")"
+        require_non_empty_value "$1" "$2"
+        if ! CANN_PATH="$(realpath -- "$2")"; then
+          exit 1
+        fi
         shift 2
         ;;
       --cann_3rd_lib_path)
-        CANN_3RD_LIB_PATH="$(realpath "$2")"
+        require_non_empty_value "$1" "$2"
+        CANN_3RD_LIB_PATH="$(realpath -m -- "$2")"
         shift 2
         ;;
       --cann-version)
-        if [[ -z "$2" ]]; then
-          echo "error: --cann-version cann not be empty."
-          exit 1
-        fi
+        require_non_empty_value "$1" "$2"
         CANN_UNIFIED_VERSION="$2"
         shift 2
         ;;
       --sign-script)
+        require_non_empty_value "$1" "$2"
         CUSTOM_SIGN_SCRIPT=$2
         shift 2
         ;;
@@ -186,10 +205,12 @@ checkopts() {
         shift
         ;;
       --rule-launch | --rule_launch)
+        require_non_empty_value "$1" "$2"
         LAUNCH_RULE="$2"
         shift 2
         ;;
       --make-profiler)
+        require_non_empty_value "$1" "$2"
         MAKE_PROFILER="$2"
         shift 2
         ;;
@@ -198,18 +219,22 @@ checkopts() {
         shift 2
         ;;
       --host-toolchain)
+        require_non_empty_value "$1" "$2"
         HOST_TOOLCHAIN=$(resolve_toolchain_file "$2")
         shift 2
         ;;
       --host-toolchain-dir)
+        require_non_empty_value "$1" "$2"
         HOST_TOOLCHAIN_DIR="$2"
         shift 2
         ;;
       --device-toolchain)
+        require_non_empty_value "$1" "$2"
         DEVICE_TOOLCHAIN=$(resolve_toolchain_file "$2")
         shift 2
         ;;
       --device-toolchain-dir)
+        require_non_empty_value "$1" "$2"
         DEVICE_TOOLCHAIN_DIR="$2"
         shift 2
         ;;
