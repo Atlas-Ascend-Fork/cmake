@@ -44,10 +44,7 @@ CANN_TOP_DIR/                     ← 父目录（CANN_TOP_DIR）
 
 ### 3. 编译工具
 
-- CMake >= 3.16.3
-- GCC >= 7.3.0（支持 C++17）
-- Python 3.7+
-- ccache（可选，默认启用）
+CMake、GCC、Python 等工具的最低版本以及 `build.sh` 对 Shell 的要求，见 [环境要求](../requirements.md)。
 
 ## 构建命令
 

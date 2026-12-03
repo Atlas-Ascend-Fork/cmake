@@ -26,7 +26,7 @@
 
 ## 前置要求
 
-- Python 3.7+
+- Python（版本要求见 [环境要求](../requirements.md)）
 - OpenSSL（CRL 格式转换）
 - curl（下载 CRL，仅签名模式需要）
 - signatrust_client（CMS 签名，仅签名模式需要）

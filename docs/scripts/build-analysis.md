@@ -38,7 +38,7 @@ IWYU_PARSER="$(cd ../cmake && pwd)/scripts/build_analysis/iwyu_log_parser.py"
 
 ## 前置要求
 
-- Python 3.7+
+- Python（版本要求见 [环境要求](../requirements.md)）
 - 已安装并配置好 IWYU 工具
 
 安装 IWYU：

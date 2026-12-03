@@ -29,6 +29,10 @@
 
 → [superbuild/internals.md](superbuild/internals.md)：superbuild 构建机制与工作流程
 
+### 环境要求
+
+→ [requirements.md](requirements.md)：CMake、Python、Shell 等工具的最低版本与运行环境要求
+
 ### 整体架构
 
 → [architecture.md](architecture.md)：模块分层、两种集成模式、host/device 双构建

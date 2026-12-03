@@ -32,6 +32,7 @@
 > **不复述内容**：环境准备、仓库布局、`build.sh` 完整参数表、superbuild 设计原理、依赖解析、host/device 编译流程、关键变量、新增包步骤等，已在仓库文档中详述，请直接参阅：
 > - 构建用法与参数：[`docs/superbuild/getting-started.md`](https://gitcode.com/cann/cmake/blob/master/docs/superbuild/getting-started.md)
 > - 构建机制与流程：[`docs/superbuild/internals.md`](https://gitcode.com/cann/cmake/blob/master/docs/superbuild/internals.md)
+> - 环境要求：[`docs/requirements.md`](../requirements.md)
 > - 安装权限规范：[`docs/install/permissions.md`](https://gitcode.com/cann/cmake/blob/master/docs/install/permissions.md)
 
 ## 适用范围
@@ -99,8 +100,9 @@ CANN 是面向昇腾 AI 处理器的计算架构生态，由多个独立组件�
 
 ### 1.2 前置条件
 
-打包前请先完成构建环境准备（仓库布局、CANN 工具包、CMake/GCC/Python 等），详见
-[`docs/superbuild/getting-started.md`](https://gitcode.com/cann/cmake/blob/master/docs/superbuild/getting-started.md) 的"环境准备"章节。
+打包前请先完成构建环境准备：仓库布局与 CANN 工具包详见
+[`docs/superbuild/getting-started.md`](https://gitcode.com/cann/cmake/blob/master/docs/superbuild/getting-started.md) 的"环境准备"章节；CMake、GCC、Python 等工具的版本要求详见
+[`docs/requirements.md`](../requirements.md)。
 
 与打包/安装直接相关的三点：
 
@@ -184,7 +186,7 @@ bash build.sh --pkgs=npu-runtime,asc-devkit -j16 -v
 
 **`rpm`/`deb` 包**：
 - 由 CPack RPM/DEB Generator 生成，安装前缀 `CPACK_PACKAGING_INSTALL_PREFIX=/usr/local/Ascend/cann-<version>`（`prepare.cmake:493`）
-- 维护脚本由 `scripts/package/gen_postinst_prerm.py` 生成 `postinst`/`prerm`，并通过 `CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA`、`CPACK_RPM_POST_INSTALL_SCRIPT_FILE`/`CPACK_RPM_PRE_UNINSTALL_SCRIPT_FILE` 注入（`prepare.cmake:509-517`），安装/卸载时由 dpkg/rpm 自动调用，内部走与 `.run` 相同的 `install_common_parser.sh` 逻辑
+- 维护脚本由 `scripts/package/gen_postinst_prerm.py` 生成 `postinst`/`prerm`，并通过 `CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA`、`CPACK_RPM_POST_INSTALL_SCRIPT_FILE`/`CPACK_RPM_PRE_UNINSTALL_SCRIPT_FILE` 注入（`prepare.cmake:509-517`），安装/卸载时由 dpkg/rpm 自动调用，负责创建或删除软链接、登记包数据库、设置文件权限；文件本身由 dpkg/rpm 安装，不调用 `.run` 包的 `install.sh`
 - 包间依赖由各组件 `set_cann_run_dependencies` 声明，自动转换为 `Depends`（deb）/`Requires`（rpm）（`prepare.cmake:474-478`）
 - deb 包生成后还会运行 `scripts/package/fix_deb_control.sh` 修正 control 文件末尾空行（`post_package.cmake:11-29`）
 

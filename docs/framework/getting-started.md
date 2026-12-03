@@ -171,11 +171,6 @@ cmake --build build -j8
 
 ## 环境依赖
 
-| 依赖 | 说明 |
-|------|------|
-| CMake >= 3.16.3 | |
-| GCC >= 7.3.0 | 支持 C++17 |
-| Python 3.7+ | 部分构建脚本依赖 |
-| ccache（可选） | 默认启用，加速增量编译 |
+CMake、GCC、Python 等工具的最低版本要求见 [环境要求](../requirements.md)。
 
 如需多仓联合编译，参见 [superbuild/getting-started.md](../superbuild/getting-started.md)。
