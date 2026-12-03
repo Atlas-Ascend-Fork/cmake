@@ -76,7 +76,7 @@ cmake 仓库是 CANN 生态的公共构建框架，为所有 CANN 组件仓（ru
 所有 CANN 组件仓的共同父目录。在本仓库中通过相对路径自动解析：
 
 - host 侧：`CANN_TOP_DIR` = cmake 仓库的父目录
-- device 侧：因 device 构建从 `superbuild/device/` 出发，需多回溯一层，`CANN_TOP_DIR` = cmake 仓库的父目录的父目录
+- device 侧：因 device 构建从 `superbuild/device/` 出发，解析 `CANN_CMAKE_DIR` 时需多回溯一层（`../..`），`CANN_TOP_DIR` 仍为 cmake 仓库的父目录
 
 包依赖解析时，从 `${CANN_TOP_DIR}/${pkg_dir}/version.cmake` 读取各包的版本和依赖声明。包名到目录的映射定义在 `superbuild/config.cmake`。
 
