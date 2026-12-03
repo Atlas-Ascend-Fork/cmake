@@ -81,7 +81,12 @@ def main():
     else:
         with open(args.img, "rb") as img:  # 有头场景，将原镜像实际镜像长度拷出到tmp
             img.seek(0x478)
-            code_len = struct.unpack("<I", img.read(4))[0]
+            code_len_bytes = img.read(4)
+            if len(code_len_bytes) < 4:
+                raise ValueError(
+                    "Truncated image header: unable to read code_len at offset 0x478"
+                )
+            code_len = struct.unpack("<I", code_len_bytes)[0]
             # 检验二进制头字段：code_len必须合法范围且与文件大小一致
             if code_len < 0x100:
                 raise ValueError(

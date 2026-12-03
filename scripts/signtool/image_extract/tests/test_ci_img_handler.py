@@ -63,3 +63,16 @@ def test_without_rcvr_keeps_existing_error(tmp_path):
 
     assert result.returncode == 1
     assert "No operation found, do nothing" in result.stderr
+
+
+def test_truncated_headered_image_raises_value_error(tmp_path):
+    """Reject a truncated headered image before code_len with ValueError."""
+    image = tmp_path / "truncated.bin"
+    raw = tmp_path / "raw.bin"
+    image.write_bytes((0x55AA55AA).to_bytes(4, "little") + b"\x00" * 16)
+
+    result = run_tool("-img", str(image), "-raw", str(raw), "--rcvr")
+
+    assert result.returncode != 0
+    assert "ValueError" in result.stderr
+    assert "struct.error" not in result.stderr
