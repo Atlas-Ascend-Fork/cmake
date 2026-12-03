@@ -131,15 +131,17 @@ def main():
         code_len = get_filelen(f)
 
         tmp_file = args.out + ".tmp"
-        with open(tmp_file, "wb+") as o_f:
-            platforms.write_header_huawei(args, o_f, hash_buf, code_len)
-            platforms.write_image(args, o_f)
-            platforms.write_cms(args, o_f, code_len)
-            platforms.write_extern(args, o_f, [hash_buf, code_len])
+        try:
+            with open(tmp_file, "wb+") as o_f:
+                platforms.write_header_huawei(args, o_f, hash_buf, code_len)
+                platforms.write_image(args, o_f)
+                platforms.write_cms(args, o_f, code_len)
+                platforms.write_extern(args, o_f, [hash_buf, code_len])
 
-        shutil.copyfile(tmp_file, args.out)
-    if os.path.exists(tmp_file):
-        os.remove(tmp_file)
+            shutil.copyfile(tmp_file, args.out)
+        finally:
+            if os.path.exists(tmp_file):
+                os.remove(tmp_file)
 
 
 if __name__ == "__main__":
