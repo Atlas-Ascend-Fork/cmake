@@ -106,6 +106,10 @@ cmake/
 - **多仓联合编译**：[superbuild/](./docs/superbuild/)
 - **整体架构**：[architecture.md](./docs/architecture.md)
 
+## 支持平台
+
+由于CANN主要在Linux系统上运行，本仓代码主要考虑在Linux系统上的编译。
+
 ## 相关信息
 
 - [贡献指南](./CONTRIBUTING.md)
