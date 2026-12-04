@@ -387,6 +387,14 @@ class MixCommand:
                 self.logger.error(f"Packages arch is the same {scene_infos[0].arch}.")
                 return False
 
+            if self.args.arch and not any(
+                info.arch in self.args.arch for info in scene_infos
+            ):
+                self.logger.error(
+                    f"None of the package architectures match --arch: {', '.join(self.args.arch)}"
+                )
+                return False
+
             mixes = [
                 Mix(prepare, scene_info, self.args.makeself)
                 for prepare, scene_info in zip(prepares, scene_infos)
