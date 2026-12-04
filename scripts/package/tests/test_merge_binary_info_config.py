@@ -9,10 +9,12 @@
 # -----------------------------------------------------------------------------------------------------------
 
 import json
-from pathlib import Path
 import os
 import subprocess
 import sys
+from pathlib import Path
+
+import pytest
 
 from .. import merge_binary_info_config as mbic
 
@@ -225,3 +227,48 @@ def test_cli_rejects_conflicting_dsl_rows_without_writing_output(tmp_path, capsy
     )
     assert key in capsys.readouterr().err
     assert not output.exists()
+
+
+def test_load_json_file_rejects_non_object(tmp_path: Path):
+    """顶层不是对象的配置必须报出可读原因，而不是在合并时抛 AttributeError。"""
+    bad_file = tmp_path / "list.json"
+    bad_file.write_text(json.dumps([{"op": 1}]), encoding="utf-8")
+
+    with pytest.raises(ValueError) as excinfo:
+        mbic.load_json_file(str(bad_file))
+
+    assert "top-level JSON value must be an object" in str(excinfo.value)
+    assert "list" in str(excinfo.value)
+
+
+def test_update_config_rejects_non_mapping_arguments():
+    with pytest.raises(ValueError, match="base content must be an object"):
+        mbic.update_config([{"op": 1}], {"op": {}})
+    with pytest.raises(ValueError, match="update content must be an object"):
+        mbic.update_config({"op": {}}, "text")
+
+
+def test_main_reports_non_object_input(tmp_path: Path, capsys):
+    """CLI 对非法输入返回失败并打印一行错误，不输出 traceback。"""
+    base_file = tmp_path / "base.json"
+    update_file = tmp_path / "update.json"
+    out_file = tmp_path / "out.json"
+    base_file.write_text(json.dumps([1, 2]), encoding="utf-8")
+    update_file.write_text(json.dumps({"op": {}}), encoding="utf-8")
+
+    ok = mbic.main(
+        [
+            "--base-file",
+            str(base_file),
+            "--update-file",
+            str(update_file),
+            "--output-file",
+            str(out_file),
+        ]
+    )
+
+    captured = capsys.readouterr()
+    assert ok is False
+    assert "top-level JSON value must be an object" in captured.err
+    assert "Traceback" not in captured.err
+    assert not out_file.exists()
