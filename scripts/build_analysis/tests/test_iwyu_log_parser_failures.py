@@ -64,3 +64,24 @@ def test_fix_failure_exits_after_processing_other_files(
     assert str(bad_file) in caplog.text
     assert IWYU_FIX_MARKER in good_file.read_text(encoding="utf-8")
     assert "无需要注释的自定义冗余头文件" not in caplog.text
+
+
+def test_fix_reports_symlink_without_replacing_it(
+    tmp_path: Path, caplog: LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "source.cpp"
+    original = '#include "redundant.h"\n'
+    source.write_text(original, encoding="utf-8")
+    alias = tmp_path / "alias.cpp"
+    alias.symlink_to(source.name)
+    log_file = tmp_path / "test.log"
+    log_file.write_text(_make_remove_log(alias), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["prog", str(log_file), "--fix"])
+
+    with pytest.raises(SystemExit, match="1"):
+        iwyu_log_parser.main()
+
+    assert "符号链接" in caplog.text
+    assert str(alias) in caplog.text
+    assert alias.readlink() == Path(source.name)
+    assert source.read_text(encoding="utf-8") == original

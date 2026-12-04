@@ -248,6 +248,8 @@ def _process_file(
     transform_fn: Callable[[list[str]], tuple[list[str], bool]],
 ) -> bool:
     """通用文件处理：读取、变换、写回。返回是否发生变更。"""
+    if os.path.islink(fpath):
+        raise IwyuLogParserError(f"{fpath}: 源码路径是符号链接，请指定实际源码文件")
     try:
         with open(
             fpath, encoding=FILE_ENCODING, errors=SOURCE_FILE_ERRORS, newline=""
