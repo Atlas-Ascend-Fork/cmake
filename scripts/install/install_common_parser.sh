@@ -1801,24 +1801,6 @@ cann_uninstall_commands() {
     esac
 }
 
-# 多版本创建相关命令
-multi_version_commands() {
-    case "${OPERATE_TYPE}" in
-    "notify_create_softlink")
-        notify_latest_manager_create_softlink "$INSTALL_PATH/$LATEST_DIR/var" "$PACKAGE" "$VERSION" "$VERSION_DIR" \
-            "$INSTALL_FOR_ALL" "$DOCKER_ROOT"
-        ret="$?" && [ $ret -ne 0 ] && exit 1
-        exit 0
-        ;;
-    "notify_remove_softlink")
-        notify_latest_manager_remove_softlink "$INSTALL_PATH/$LATEST_DIR/var" "$PACKAGE" "$VERSION" "$VERSION_DIR" \
-            "$INSTALL_FOR_ALL" "$DOCKER_ROOT"
-        ret="$?" && [ $ret -ne 0 ] && exit 1
-        exit 0
-        ;;
-    esac
-}
-
 # 正式命令
 formal_commands() {
     local install_type="$1"
@@ -1977,8 +1959,6 @@ CUSTOM_OPTIONS=""
 DOCKER_ROOT=""
 # 安装路径
 INSTALL_PATH=""
-# 输入的latest_dir
-INPUT_LATEST_DIR=""
 COPY_ALL=""
 
 while true; do
@@ -2067,22 +2047,6 @@ while true; do
         OPERATE_TYPE="del-pkg-blocks"
         shift
         ;;
-    --create-latest-softlink)
-        OPERATE_TYPE="notify_create_softlink"
-        shift
-        ;;
-    --create-package-latest-softlink)
-        OPERATE_TYPE="notify_create_softlink"
-        shift
-        ;;
-    --remove-latest-softlink)
-        OPERATE_TYPE="notify_remove_softlink"
-        shift
-        ;;
-    --remove-package-latest-softlink)
-        OPERATE_TYPE="notify_remove_softlink"
-        shift
-        ;;
     --print-blocks)
         OPERATE_TYPE="print-blocks"
         shift
@@ -2111,10 +2075,6 @@ while true; do
         ;;
     --version-file=*)
         VERSION_FILE=$(echo "$1" | cut -d"=" -f2)
-        shift
-        ;;
-    --latest-dir=*)
-        INPUT_LATEST_DIR=$(echo "$1" | cut -d"=" -f2)
         shift
         ;;
     --username=*)
@@ -2213,7 +2173,6 @@ env_rc_commands "$@"
 dbinfo_commands "$@"
 spc_commands "$@"
 cann_uninstall_commands "$@"
-multi_version_commands "$@"
 
 if [ $# -lt 3 ]; then
     log "ERROR" "It's too few input params: $*"

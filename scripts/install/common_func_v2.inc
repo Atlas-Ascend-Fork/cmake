@@ -398,15 +398,6 @@ get_package_install_common_parser() {
     eval "${_outvar}=\"${_install_path}/${_version_dir}/${_package_dirpath}/script/install_common_parser.sh\""
 }
 
-# 获取latest_manager的install_common_parser.sh路径
-get_latest_manager_install_common_parser() {
-    local _outvar="$1"
-    local _install_path="$2"
-    local _latest_dir="$3"
-
-    eval "${_outvar}=\"${_install_path}/${_latest_dir}/var/manager/install_common_parser.sh\""
-}
-
 # 获取包script目录路径
 get_package_script_dirpath() {
     local _outvar="$1"

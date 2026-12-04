@@ -514,7 +514,7 @@ A：该文件为 740/744，仅安装者本人或 root 可执行。请用安装�
 A：安装前缀由打包时的 `CPACK_PACKAGING_INSTALL_PREFIX=/usr/local/Ascend/cann-<version>` 决定（`prepare.cmake:493`）。如需自定义，需在组件打包配置中修改后重新打包。
 
 **Q10：多版本切换异常**
-A：检查 `<安装根路径>/latest/version.cfg`，确认版本记录是否正确。必要时可手动清理失效版本记录，或通过 latest 管理器 `<安装根路径>/latest/var/manager.sh` 重建版本软链。
+A：检查 `<安装根路径>/latest/version.cfg`，确认版本记录是否正确。必要时可手动清理失效版本记录。
 
 ---
 
@@ -562,7 +562,6 @@ A：检查 `<安装根路径>/latest/version.cfg`，确认版本记录是否正�
 | staging 目录 | 打包时的临时安装目录，`.run` 包由此目录打包生成 |
 | `filelist.csv` | 文件清单，驱动安装/卸载的建目录、拷贝、设权限、删除等动作 |
 | `version.cfg` | 版本状态配置文件，记录各包的 running/installed 版本 |
-| latest 管理器 | 管理多版本软链的工具，位于 `<安装根路径>/latest/var/manager.sh` |
 | `cann_uninstall.sh` | 总卸载脚本，位于安装根目录，聚合所有子包的卸载命令 |
 | makeself | 将目录打包为自解压 `.run` 脚本的工具 |
 | CPack | CMake 的打包工具，负责生成 `.rpm`/`.deb` 等格式 |
