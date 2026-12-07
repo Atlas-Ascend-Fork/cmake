@@ -232,22 +232,27 @@ bash build.sh --pkgs=npu-runtime,asc-devkit -j16 -v
 
 ### 3.1 安装 .run 包
 
-`.run` 是 makeself 自解压包，直接执行即可安装。安装脚本基于 `scripts/install/install_common_parser.sh`，支持以下常用选项（来自 `help_info()`，可用 `--help` 查看，`install_common_parser.sh:1685-1798`）：
+`.run` 是 makeself 自解压包，直接执行即可安装。`.run` 包的入口是各组件仓的 `scripts/install.sh`；基于本框架打包的组件，入口脚本会在内部调用 `scripts/install/install_common_parser.sh`。各组件入口脚本的选项不完全相同，可用 `--help` 查看，常用选项如下：
 
 | 选项 | 说明 |
 |------|------|
 | `--install-path=<path>` | 指定安装路径 |
-| `--install_for_all` | 安装为所有用户可用（开放 other 权限；通常 root 安装时使用） |
-| `--chip=<chip>` | 按芯片过滤安装内容（匹配指定芯片或芯片为 all 的文件） |
-| `--feature=<feature>` | 按特性过滤安装内容，默认 all（匹配指定特性或特性为 comm 的文件） |
+| `--install-for-all` | 安装为所有用户可用（开放 other 权限；root 安装时自动启用） |
+| `--quiet` | 静默安装 |
+| `-h` / `--help` | 打印帮助 |
+
+安装模式（如 `--full`、`--run`、`--devel`）、`--uninstall`、`--upgrade`、`--setenv`、`--docker-root=<path>` 等选项，各组件的支持情况不同，以 `--help` 的输出为准。
+
+以下选项仅在直接调用内部脚本 `install_common_parser.sh` 时使用，`.run` 包入口不接受：
+
+| 选项 | 说明 |
+|------|------|
+| `--install_for_all` | 安装为所有用户可用 |
 | `--feature-exclude-all` | 切换特性模式：仅安装匹配指定特性的文件 |
 | `--version=<ver>` / `--version-dir=<dir>` / `--version-file=<file>` | 指定版本信息（推荐用 `--version-file`） |
 | `--username=<u>` / `--usergroup=<g>` | 指定安装属主/属组 |
-| `--docker-root=<path>` | 指定 docker 根路径（安装路径不含该前缀时使用） |
-| `--setenv` | 将 `source setenv.<shell>` 写入 rc 文件 |
 | `--set-cann-uninstall` | 将卸载命令注册到 `cann_uninstall.sh`（多版本安装时常用） |
 | `--custom-options=<args>` | 传给组件自定义安装脚本的参数 |
-| `-h` / `--help` | 打印帮助 |
 
 **交互式安装**（会提示输入安装路径，适合首次使用）：
 
@@ -263,7 +268,7 @@ chmod +x cann-runtime_9.1.0_linux-x86_64.run
 ./cann-runtime_9.1.0_linux-x86_64.run --install-path=/usr/local/Ascend
 
 # root 安装并对所有用户可用（推荐生产环境）
-sudo ./cann-runtime_9.1.0_linux-x86_64.run --install-path=/usr/local/Ascend --install_for_all
+sudo ./cann-runtime_9.1.0_linux-x86_64.run --install-path=/usr/local/Ascend --install-for-all
 
 # 普通用户安装到自己的家目录
 ./cann-runtime_9.1.0_linux-x86_64.run --install-path=$HOME/Ascend
@@ -272,7 +277,7 @@ sudo ./cann-runtime_9.1.0_linux-x86_64.run --install-path=/usr/local/Ascend --in
 ./cann-runtime_9.1.0_linux-x86_64.run --help
 ```
 
-> **注意**：开放给所有用户的选项是 `--install_for_all`（下划线），**不是** `--install-for-all`。写错会报 `Unrecognized input options`（`install_common_parser.sh:2275-2278`）。
+> **注意**：`.run` 包的选项名是 `--install-for-all`（连字符）。下划线写法 `--install_for_all` 是内部脚本 `install_common_parser.sh` 的选项，`.run` 包的入口脚本不接受：多数组件会报 `Unsupported parameters`，部分组件不报错但该参数不生效。
 
 ### 3.2 安装 rpm 包
 
@@ -391,7 +396,7 @@ sudo apt remove cann-runtime
 |------|--------|----------|---------|
 | 场景1 | root | 系统所有用户 | root 用户安装 |
 | 场景2 | 普通用户 | 仅安装者及属组成员 | 普通用户默认安装 |
-| 场景3 | 普通用户 | 系统所有用户 | 普通用户加 `--install_for_all` |
+| 场景3 | 普通用户 | 系统所有用户 | 普通用户加 `--install-for-all` |
 
 **权限对照表**（场景1 与场景3 权限值相同，仅属主/属组不同；场景1 为 `root:root`，场景3 为安装者:属组）：
 
@@ -447,7 +452,7 @@ cd /tmp
 chmod +x cann-runtime_9.1.0_linux-x86_64.run
 
 # root 安装，对所有用户可用
-sudo ./cann-runtime_9.1.0_linux-x86_64.run --install-path=/usr/local/Ascend --install_for_all
+sudo ./cann-runtime_9.1.0_linux-x86_64.run --install-path=/usr/local/Ascend --install-for-all
 ```
 
 **步骤 4：验证安装**
@@ -499,10 +504,10 @@ A：device 编译需要 CANN 工具包提供 hcc 工具链。若仅需 host 产�
 ### 安装相关
 
 **Q5：`.run` 安装后，其他用户无法访问**
-A：普通用户默认为场景2（目录 750、文件 640），仅安装者及属组可访问。若需所有用户可用，安装时加 `--install_for_all`（root 或普通用户均可加此参数切换到场景3）。
+A：普通用户默认为场景2（目录 750、文件 640），仅安装者及属组可访问。若需所有用户可用，安装时加 `--install-for-all`（root 安装时自动启用；普通用户加此参数切换到场景3）。
 
-**Q6：用 `--install-for-all`（连字符）报 `Unrecognized input options`**
-A：选项名是 `--install_for_all`（**下划线**），不是连字符（`install_common_parser.sh:2223`、`2275-2278`）。
+**Q6：用 `--install_for_all`（下划线）报 `Unsupported parameters`**
+A：`.run` 包的选项名是 `--install-for-all`（**连字符**）。下划线写法 `--install_for_all` 是内部脚本 `install_common_parser.sh` 的选项，`.run` 包的入口脚本不接受（多数组件会报 `Unsupported parameters`，部分组件不报错但该参数不生效）。
 
 **Q7：卸载后发现配置文件仍残留**
 A：标记为 `configurable=TRUE` 的配置文件，若被用户修改过（sha256 校验不一致），卸载时会跳过删除以保护你的定制配置。这是预期行为，确认无需保留后可手动删除。
@@ -536,7 +541,7 @@ A：检查 `<安装根路径>/latest/version.cfg`，确认版本记录是否正�
 
 - [ ] `.run` 包是否已 `chmod +x`？
 - [ ] 安装路径是否有写权限？（root 安装任意路径；普通用户需对目标路径有写权限）
-- [ ] 是否需要多用户共享？若是，是否加了 `--install_for_all`（下划线）？
+- [ ] 是否需要多用户共享？若是，是否加了 `--install-for-all`（连字符）？
 - [ ] 安装后查看 `<安装根路径>/latest/version.cfg` 确认版本记录
 - [ ] 安装后查看 `<安装根路径>/cann_uninstall.sh` 是否生成
 - [ ] 权限不符预期？用 `stat -c "%a %U:%G %n" <文件>` 核对，对照 [第五节](#五安装权限规范)
