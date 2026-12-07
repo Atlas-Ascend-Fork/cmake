@@ -30,30 +30,6 @@ def get_filelen(f):
     return length
 
 
-def trans_hw_logic_version(version):
-    """Transform hw_logic_version to hex string.
-
-    >>> trans_hw_logic_version('')
-    'ffffffff'
-    >>> trans_hw_logic_version('0')
-    'a5000000'
-    >>> trans_hw_logic_version('235')
-    'a500eb00'
-    >>> trans_hw_logic_version('300')
-    'a5002c01'
-    """
-    if not version:
-        return "ffffffff"
-    magic_num = 0xA5
-    magic_num_hex = magic_num.to_bytes(1, byteorder="little").hex()
-    reserved = 0
-    reserved_hex = reserved.to_bytes(1, byteorder="little").hex()
-    version = int(version)
-    version_hex = version.to_bytes(2, byteorder="little").hex()
-
-    return magic_num_hex + reserved_hex + version_hex
-
-
 def get_args():
     parser = argparse.ArgumentParser(
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -81,12 +57,6 @@ def get_args():
         "-position",
         choices=["before_header", "after_header"],
         help="INPUT: The relative position of raw_img and head",
-    )
-    parser.add_argument(
-        "-hw_logic_version",
-        default="",
-        type=trans_hw_logic_version,
-        help="INPUT: hw logic version",
     )
     return parser.parse_args()
 
@@ -124,7 +94,7 @@ if __name__ == "__main__":
     magic_num = 0x3A3AAA33
     sign_enable_field = 0x4
     hashtree_offset = 0x20000  # 128K
-    hw_logic_version = binascii.a2b_hex(args.hw_logic_version)
+    hw_logic_version = binascii.a2b_hex("ffffffff")
     version_magic = 0x564D  # magic VM(version magic)
     version_num = 0  # version, now is 0, reserved used in the future
     image_version = version_magic.to_bytes(2, "little") + version_num.to_bytes(
