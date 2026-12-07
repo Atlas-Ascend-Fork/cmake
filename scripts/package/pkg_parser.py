@@ -764,9 +764,13 @@ def get_target_name(target_conf) -> str:
     if rename:
         return rename
 
-    value_list = target_conf.get("value").split("/")
-    target_name = value_list[-1] if value_list[-1] else value_list[-2]
-    return target_name
+    value = target_conf.get("value") or ""
+    value_list = [part for part in value.split("/") if part]
+    if not value_list:
+        raise PackageError(
+            f"the value of the target config must not be empty, got {value!r}"
+        )
+    return value_list[-1]
 
 
 def expand_dir(
