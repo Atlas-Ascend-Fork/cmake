@@ -109,7 +109,8 @@ def get_args():
         choices=[0x1, 0x2, 0xFFFFFFFF],
         default=0xFFFFFFFF,
         type=int,
-        help="INPUT: 0x1:Community Certificate, 0x2:Client Certificate, 0xFFFFFFFF:HW Certificate",
+        help="Certificate type (decimal): 1 = community, 2 = client, "
+        "4294967295 = hardware (default)",
     )
     return parser.parse_args()
 
