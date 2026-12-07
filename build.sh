@@ -277,6 +277,10 @@ parse_cmake_extra_args() {
     if [[ -z "$kv_pair" ]]; then
         continue
     fi
+    if [[ "$kv_pair" != *=* || "$kv_pair" == =* ]]; then
+      echo "error: --cmake-extra-args expects KEY=VALUE, got '$kv_pair'." >&2
+      return 1
+    fi
     key="${kv_pair%%=*}"
     value="${kv_pair#*=}"
     CMAKE_EXTRA_ARGS+=("-D${key}=${value}")
