@@ -65,19 +65,29 @@ endmacro()
 # 手段：-fmacro-prefix-map=<前缀>=.（GCC 8+/Clang 10+，生成器无关、PCH 兼容，业界标准做法），
 #       编译器展开源文件绝对路径时，命中前缀的部分替换为 "."，例（前缀=仓库根）：
 #       /home/user/cann/runtime/src/a.cc  ->  ./src/a.cc
+#       设置 CCACHE_BASEDIR 后，ccache 会把源文件、-I 等绝对路径改写为相对"编译 cwd"的路径
+#       （形如 ../../../<pkg>/src/a.cc），无法命中绝对前缀，因此另按生成器追加相对形态前缀：
+#       Ninja 的编译 cwd 恒为构建根，configure 期直接算出相对前缀；Make 的编译 cwd 为各 target
+#       自身的二进制目录（深度无法在 configure 期预知），CMake 3.24+ 下用 $<PATH:RELATIVE_PATH>
+#       在生成期按 target 计算
 #
 # 生效范围：单仓（TOPLEVEL_PROJECT）与新框架联编（ENABLE_UNIFIED_BUILD）；
 # 老框架联编（两者皆否）直接置 FALSE 回退旧版行为，不做探测不做注入
 #
 # 本函数产出：
 #   - 模式与编译器能力均满足时：置 CANN_FILE_REMAP_SUPPORTED=TRUE 与 CANN_FILE_REMAP_FLAGS
-#     （均 PARENT_SCOPE，供 intf_pub_linux.cmake 消费）；FLAGS 为每个归一化前缀一条选项
-#     （genex 语言列表按已启用语言拼接），由 intf_pub_linux.cmake 挂到 intf_pub_base，
-#     仅链接 intf_pub 族的 target 生效；探测结果进 cache（CANN_C(XX)_HAS_MACRO_PREFIX_MAP，
-#     同一 build 目录只探测一次）；打一条 STATUS 消息
+#     （均 PARENT_SCOPE，供 intf_pub_linux.cmake 消费）；FLAGS 为每个归一化前缀一条绝对形态选项，
+#     外加按生成器生成的相对形态选项（genex 语言列表按已启用语言拼接），由 intf_pub_linux.cmake
+#     挂到 intf_pub_base，仅链接 intf_pub 族的 target 生效；探测结果进 cache
+#     （CANN_C(XX)_HAS_MACRO_PREFIX_MAP，同一 build 目录只探测一次）；打一条 STATUS 消息
 #   - 任一条件不满足（老框架联编 / gcc 7.x 无此选项 / 已启用 C/CXX 未全部支持）时：
 #     仅置 CANN_FILE_REMAP_SUPPORTED=FALSE，零注入零消息，由 init_cann_project 兜底回退
 #     旧版编译规则覆写（详见调用处注释）
+#   - 已知局限：
+#     1) 生成器为 Make 且 CMake < 3.24 时无法生成相对形态前缀，设置 CCACHE_BASEDIR 后
+#        __FILE__ 仍为相对编译 cwd 的路径（日志中带 ../..）
+#     2) target 自身目录下的生成源文件被 ccache 改写后不含 ../ 段（形如
+#        CMakeFiles/<tgt>.dir/x.pb.cc），相对形态前缀无法匹配，保持该写法
 #
 # 映射前缀的选取 —— 与编译命令中源文件路径的字面前缀保持一致（不做 REALPATH 改写，
 # 避免 symlink 检出场景失配）：
@@ -173,27 +183,74 @@ function(__cann_setup_file_remap)
             list(APPEND _normalized "${_p}")
         endif()
     endforeach()
+    #    按字典序升序：GCC 的 prefix-map 按字面前缀匹配并取最后一条匹配者，而互相重叠的两个根
+    #    必为"短者是长者的前缀"关系（如构建目录名恰为源码目录名的前缀），字典序恰好把短者排在前面
+    list(SORT _normalized)
     if(NOT _normalized)
         # 无可映射前缀（实际不可达，兜底）：视为已走 prefix-map 路径，不触发调用方回退
         set(CANN_FILE_REMAP_SUPPORTED TRUE PARENT_SCOPE)
         return()
     endif()
 
-    # 5. 构造并导出：每前缀一条选项（genex 语言列表按已启用语言拼接，Make/Ninja 通用，
-    #    compile_commands.json 干净），经 CANN_FILE_REMAP_FLAGS 交由 intf_pub_linux.cmake
-    #    挂到 intf_pub_base（仅链接 intf_pub 族的 target 生效）
+    # 5. 构造并导出：每个归一化前缀一条绝对形态选项，外加按生成器生成的相对形态选项（genex 语言
+    #    列表按已启用语言拼接，Make/Ninja 通用，compile_commands.json 干净），经 CANN_FILE_REMAP_FLAGS
+    #    交由 intf_pub_linux.cmake 挂到 intf_pub_base（仅链接 intf_pub 族的 target 生效）
     list(JOIN _applicable_langs "," _langs_genex)
     set(_opts)
     foreach(_p IN LISTS _normalized)
         list(APPEND _opts "$<$<COMPILE_LANGUAGE:${_langs_genex}>:${_flag}${_p}=.>")
     endforeach()
+
+    # 5b. 相对形态前缀（见文件头说明），各映射根的相对前缀须"短者在前"（GCC 取最后一条匹配者）：
+    #     互相重叠的相对前缀必为"短者是长者的前缀"关系，字典序恰好满足这一点，故按相对前缀排序后注入。
+    #     排序不使用拼接键（路径中可能出现任意分隔符）：对"相对 CMAKE_BINARY_DIR 的前缀"副本排序，
+    #     再按值找回对应的映射根（Make 下各 target 的前缀仅公共 ../ 段数不同，长短关系与之一致）。
+    #     映射根即构建根时相对路径为空串，统一记作 "."：空列表追加空串不产生元素，该根排在首位时
+    #     两个列表会错位（相对前缀取到别的映射根），必须归一
+    set(_rel_list)
+    set(_rel_roots)
+    foreach(_p IN LISTS _normalized)
+        file(RELATIVE_PATH _rel "${CMAKE_BINARY_DIR}" "${_p}")
+        string(REGEX REPLACE "/+$" "" _rel "${_rel}")
+        if(NOT _rel)
+            set(_rel ".")
+        endif()
+        list(APPEND _rel_list "${_rel}")
+        list(APPEND _rel_roots "${_p}")
+    endforeach()
+    set(_rel_sorted ${_rel_list})
+    list(SORT _rel_sorted)
+    set(_rel_note "")
+    foreach(_rel IN LISTS _rel_sorted)
+        if(CMAKE_GENERATOR MATCHES "Ninja")
+            # 编译 cwd 恒为构建根；映射根即构建根时没有可映射的相对前缀（"."），跳过
+            if(_rel STREQUAL ".")
+                continue()
+            endif()
+            set(_opt "${_flag}${_rel}=.")
+        elseif(CMAKE_GENERATOR MATCHES "Makefiles" AND CMAKE_VERSION VERSION_GREATER_EQUAL 3.24)
+            # 编译 cwd 为各 target 自身的 BINARY_DIR，在生成期按消费 target 计算；
+            # 根路径中的逗号须写成 $<COMMA>，否则会被当作 genex 的参数分隔符；
+            # 映射根即 cwd 时结果为 "."（根目录下的 target），没有可映射的相对前缀，跳过
+            list(FIND _rel_list "${_rel}" _idx)
+            list(GET _rel_roots ${_idx} _p)
+            string(REPLACE "," "$<COMMA>" _p_genex "${_p}")
+            set(_rel_genex "$<PATH:RELATIVE_PATH,${_p_genex},$<TARGET_PROPERTY:BINARY_DIR>>")
+            set(_opt "$<$<NOT:$<STREQUAL:${_rel_genex},.>>:${_flag}${_rel_genex}=.>")
+        else()
+            # 其它生成器，或 Make + CMake < 3.24（无 $<PATH:RELATIVE_PATH>）：已知局限
+            continue()
+        endif()
+        list(APPEND _opts "$<$<COMPILE_LANGUAGE:${_langs_genex}>:${_opt}>")
+        set(_rel_note " + relative prefix")
+    endforeach()
     set(CANN_FILE_REMAP_FLAGS ${_opts} PARENT_SCOPE)
     set(CANN_FILE_REMAP_SUPPORTED TRUE PARENT_SCOPE)
     string(REPLACE ";" " " _prefixes_str "${_normalized}")
     if(_root_from_user)
-        message(STATUS "__FILE__ remap active (CANN_FILE_REMAP_ROOT): ${_flag}${_prefixes_str} -> .")
+        message(STATUS "__FILE__ remap active${_rel_note} (CANN_FILE_REMAP_ROOT): ${_flag}${_prefixes_str} -> .")
     else()
-        message(STATUS "__FILE__ remap active: ${_flag}${_prefixes_str} -> .")
+        message(STATUS "__FILE__ remap active${_rel_note}: ${_flag}${_prefixes_str} -> .")
     endif()
 endfunction()
 

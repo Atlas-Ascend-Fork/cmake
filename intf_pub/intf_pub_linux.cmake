@@ -57,7 +57,8 @@ endif()
 
 # __FILE__ 路径重映射：选项由 __cann_setup_file_remap（经 init_cann_project）在 configure 期
 # 探测并计算（编译器不支持或老框架联编时变量为空），此处统一挂到 intf_pub_base，所有链接
-# intf_pub 族的 target 生效；未调用 init_cann_project 的直接 include 场景变量未定义，自动跳过
+# intf_pub 族的 target 生效；未调用 init_cann_project 的直接 include 场景变量未定义，自动跳过。
+# 列表顺序即命令行顺序，不可重排：多条 map 重叠时 GCC 取最后一条匹配者，框架已按该约束排好序
 if(CANN_FILE_REMAP_SUPPORTED AND CANN_FILE_REMAP_FLAGS)
     target_compile_options(intf_pub_base INTERFACE ${CANN_FILE_REMAP_FLAGS})
 endif()
