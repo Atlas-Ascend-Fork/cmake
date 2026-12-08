@@ -21,6 +21,7 @@ find_library(_CANN_AICPU_CONTEXT_STATIC_LIBRARY
     NO_CMAKE_FIND_ROOT_PATH
 )
 
+include(FindPackageHandleStandardArgs)
 find_package_handle_standard_args(aicpu_context
     REQUIRED_VARS
         _CANN_AICPU_CONTEXT_STATIC_LIBRARY
