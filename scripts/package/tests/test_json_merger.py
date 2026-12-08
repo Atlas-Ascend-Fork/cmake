@@ -10,6 +10,8 @@
 
 import json
 from pathlib import Path
+import runpy
+import sys
 
 import pytest
 
@@ -165,3 +167,24 @@ def test_main_batch_mode(tmp_path: Path):
     assert out.exists()
     final_data = json.loads(out.read_text(encoding="utf-8"))
     assert final_data["binList"] == ["A", "B"]
+
+
+@pytest.mark.parametrize("payload", [[], "text", 1])
+def test_cli_rejects_non_object_manifest(tmp_path, monkeypatch, capsys, payload):
+    invalid = tmp_path / "invalid.json"
+    invalid.write_text(json.dumps(payload), encoding="utf-8")
+    destination = tmp_path / "existing.json"
+    destination.write_text('{"binList": ["preserved"]}', encoding="utf-8")
+    script = json_merger.__file__
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [script, "--input-files", str(invalid), "--output-file", str(destination)],
+    )
+    with pytest.raises(SystemExit) as exit_info:
+        runpy.run_path(script, run_name="__main__")
+    assert exit_info.value.code == 1
+    assert f"JSON manifest root must be an object: {invalid}" in capsys.readouterr().err
+    assert json.loads(destination.read_text(encoding="utf-8")) == {
+        "binList": ["preserved"]
+    }

@@ -22,7 +22,10 @@ import argparse
 def load_json_file(file_path: str) -> dict:
     try:
         with open(file_path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            content = json.load(f)
+        if not isinstance(content, dict):
+            raise ValueError(f"JSON manifest root must be an object: {file_path}")
+        return content
     except FileNotFoundError as e:
         raise FileNotFoundError(f"File not found: {file_path}") from e
     except json.JSONDecodeError as e:
@@ -115,6 +118,13 @@ def main(argv: List[str]) -> bool:
     return True
 
 
+def cli(argv: List[str]) -> int:
+    try:
+        return 0 if main(argv) else 1
+    except (OSError, ValueError) as error:
+        print(error, file=sys.stderr)
+        return 1
+
+
 if __name__ == "__main__":
-    if not main(sys.argv[1:]):
-        sys.exit(1)
+    sys.exit(cli(sys.argv[1:]))
