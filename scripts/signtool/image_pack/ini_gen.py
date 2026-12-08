@@ -25,6 +25,25 @@ import sys
 
 # fmt: off
 
+def _validate_in_xml(parser, in_file_path):
+    if not os.path.isfile(in_file_path):
+        parser.error(f"invalid -in_xml file: {in_file_path}")
+    try:
+        tree = ET.ElementTree(file=in_file_path)
+    except ET.ParseError as exc:
+        parser.error(f"failed to parse -in_xml {in_file_path}: {exc}")
+    root = tree.getroot()
+    if root is None or root.tag != 'image_info':
+        parser.error("error in input xml file: root tag must be 'image_info'")
+    for elem in tree.iter(tag='image'):
+        if (
+            elem.get('position', 'after_header') == 'before_header'
+            and not elem.get('roothash')
+        ):
+            tag = elem.get('tag', '')
+            parser.error(f"missing roothash attribute for image {tag}".strip())
+
+
 def get_args():
     parser = argparse.ArgumentParser(formatter_class=argparse.RawDescriptionHelpFormatter,
                                      description=textwrap.dedent('''
@@ -34,7 +53,13 @@ def get_args():
     parser.add_argument('-hash_dest', required=False, dest='hash_list_path', help='hash_list file dest address')
     parser.add_argument('--hash_update', required=False, dest='new_image_name', help="update image hash to hashlist")
     parser.add_argument('-hash_list_img', required=False, dest='hash_list_img_path', help='hash_list img file path to add new hash')
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.hash_list and not args.hash_list_path:
+        parser.error("argument -hash_dest is required when --hash_list is enabled")
+    if args.new_image_name and not args.hash_list_img_path:
+        parser.error("argument -hash_list_img is required when --hash_update is enabled")
+    _validate_in_xml(parser, args.inFilePath)
+    return args
 
 
 def cal_image_hash(filepath):
