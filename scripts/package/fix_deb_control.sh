@@ -53,8 +53,10 @@ if [ -f "control.tar.xz" ]; then
     tar -xJf control.tar.xz -C control
 elif [ -f "control.tar.gz" ]; then
     tar -xzf control.tar.gz -C control
+elif [ -f "control.tar.zst" ]; then
+    (set -o pipefail; zstd -dc -- control.tar.zst | tar -xf - -C control)
 else
-    echo "Error: control.tar.xz or control.tar.gz not found"
+    echo "Error: control.tar.xz, control.tar.gz or control.tar.zst not found"
     exit 1
 fi
 
