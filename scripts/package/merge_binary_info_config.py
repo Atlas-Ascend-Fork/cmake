@@ -26,7 +26,10 @@ _DSL_DEVICE_KEY = re.compile(r"[A-Za-z][A-Za-z0-9]*/d=[0-9]+,p=[0-9]+/[0-9a-f]{6
 
 def load_json_file(json_file: str):
     """读取单份配置，交由合并逻辑处理算子字段。"""
-    content = json.loads(Path(json_file).read_text(encoding="utf-8"))
+    try:
+        content = json.loads(Path(json_file).read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{json_file}: {error}") from error
     if not isinstance(content, dict):
         raise ValueError(
             f"{json_file}: top-level JSON value must be an object, "
