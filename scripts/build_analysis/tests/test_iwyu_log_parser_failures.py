@@ -85,3 +85,27 @@ def test_fix_reports_symlink_without_replacing_it(
     assert str(alias) in caplog.text
     assert alias.readlink() == Path(source.name)
     assert source.read_text(encoding="utf-8") == original
+
+
+def test_clean_commented_exits_after_processing_other_files(
+    tmp_path: Path, caplog: LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    good_file = tmp_path / "good.cpp"
+    good_file.write_text(
+        f'// {IWYU_FIX_MARKER} #include "redundant.h"\nint value;\n',
+        encoding="utf-8",
+    )
+    bad_file = tmp_path / "bad.cpp"
+    bad_file.mkdir()
+    log_file = tmp_path / "test.log"
+    log_file.write_text(
+        _make_remove_log(good_file) + _make_remove_log(bad_file), encoding="utf-8"
+    )
+    monkeypatch.setattr(sys, "argv", ["prog", str(log_file), "--clean-commented"])
+
+    with pytest.raises(SystemExit, match="1"):
+        iwyu_log_parser.main()
+
+    assert "以下文件处理失败" in caplog.text
+    assert str(bad_file) in caplog.text
+    assert good_file.read_text(encoding="utf-8") == "int value;\n"

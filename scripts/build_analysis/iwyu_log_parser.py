@@ -306,6 +306,8 @@ class IwyuLogParser:
             except IwyuLogParserError as e:
                 failed.append((fpath, str(e)))
         _log_failed_files(failed)
+        if failed:
+            raise IwyuLogParserError("清理注释头文件失败")
         return cleaned
 
     @staticmethod
