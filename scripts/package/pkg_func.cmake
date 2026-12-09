@@ -60,6 +60,43 @@ function(pre_package_process component share_info_name source_dir enable_device 
     endif()
 endfunction()
 
+# 把 staging 目录下的 run 包复制到安装前缀；没有产物时明确失败
+function(copy_run_packages staging_dir install_prefix)
+    file(MAKE_DIRECTORY "${install_prefix}")
+
+    execute_process(
+        COMMAND find . -name "cann-*.run" -print
+        WORKING_DIRECTORY "${staging_dir}"
+        OUTPUT_VARIABLE run_files
+        RESULT_VARIABLE find_result
+        ERROR_VARIABLE find_error
+    )
+
+    if(NOT find_result EQUAL 0)
+        message(FATAL_ERROR "Failed to enumerate run packages in ${staging_dir}: ${find_error}")
+    endif()
+
+    if(NOT run_files)
+        message(FATAL_ERROR "No cann-*.run package found in ${staging_dir}")
+    endif()
+
+    string(REPLACE "\n" ";" run_file_list "${run_files}")
+    foreach(run_file IN LISTS run_file_list)
+        if(NOT run_file)
+            continue()
+        endif()
+        execute_process(
+            COMMAND "${CMAKE_COMMAND}" -E copy "${run_file}" "${install_prefix}/"
+            WORKING_DIRECTORY "${staging_dir}"
+            RESULT_VARIABLE copy_result
+            ERROR_VARIABLE copy_error
+        )
+        if(NOT copy_result EQUAL 0)
+            message(FATAL_ERROR "Failed to copy ${run_file} to ${install_prefix}: ${copy_error}")
+        endif()
+    endforeach()
+endfunction()
+
 # 打包run包
 function(pack_run_package component share_info_name source_dir enable_device)
     # 创建临时安装目录
@@ -117,26 +154,6 @@ function(pack_run_package component share_info_name source_dir enable_device)
         return()
     endif()
 
-    execute_process(
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${CPACK_CMAKE_INSTALL_PREFIX}
-        RESULT_VARIABLE MKDIR_INSTALL_PREFIX
-    )
-
-    if(MKDIR_INSTALL_PREFIX EQUAL 0)
-        execute_process(
-            COMMAND find . -name "cann-*.run"
-            COMMAND xargs -I {} cp {} ${CPACK_CMAKE_INSTALL_PREFIX}/
-            WORKING_DIRECTORY ${STAGING_DIR}
-            RESULT_VARIABLE EXEC_RESULT
-            ERROR_VARIABLE  EXEC_ERROR
-        )
-
-        if(NOT "${EXEC_RESULT}" STREQUAL "0")
-            message(FATAL_ERROR "Failed to copy run files: ${EXEC_ERROR}")
-        else()
-            message(STATUS "Build pkg success: ${CPACK_CMAKE_INSTALL_PREFIX}/${package_name}")
-        endif()
-    else()
-        message(FATAL_ERROR "Failed to mkdir new directory: ${CPACK_CMAKE_INSTALL_PREFIX}")
-    endif()
+    copy_run_packages("${STAGING_DIR}" "${CPACK_CMAKE_INSTALL_PREFIX}")
+    message(STATUS "Build pkg success: ${CPACK_CMAKE_INSTALL_PREFIX}/${package_name}")
 endfunction()
