@@ -325,8 +325,10 @@ device 侧通过 `get_package_dirs` 的第三个参数 `"cmake/device"` 指定�
 ```
 build.sh --pkgs=npu-runtime
     │
+    ├── 创建 build/、build_out/，写入 build/.cmake/api/v1/query/codemodel-v2（启用 CMake File API，供 IDE/clangd 使用）
+    │
     ▼
-cmake -S superbuild -B build         ← host 侧配置
+cmake -S "$BASEPATH/superbuild" -B "$BUILD_PATH" [CMake 参数]  ← host 侧配置
     │
     ├── init_cann_superbuild_project(PRODUCT_SIDE "host")
     ├── get_pkg_dependencies("npu-runtime") → CANN_DEPEND_PACKAGES
@@ -350,12 +352,20 @@ cmake -S superbuild -B build         ← host 侧配置
         └── install(FILES .../device-runtime.tar.gz COMPONENT runtime)
                                                          ↑ host 侧打包时归入该组件
 
-cmake --build build --target package   ← 编译并打包
+cmake --build "$BUILD_PATH" "-j${THREAD_NUM}"    ← 默认构建命令
     │
     ├── 编译 cann_all_targets 依赖的 host 目标
-    ├── 编译 cann_device (ExternalProject)
+    ├── 若已配置 cann_device，则执行 device 子构建
+    │
+    ▼
+cpack -B "$BUILD_PATH" --config "$BUILD_PATH/CPackConfig.cmake"  ← 独立打包
+    │
     └── cpack 打包 → build_out/cann-runtime_<version>_<platform>-<arch>.run
 ```
+
+`--make-profiler <TOOL>` 仅将构建命令换为 `<TOOL> -C "$BUILD_PATH" "-j${THREAD_NUM}"`。`-v` 或 `--verbose` 会给默认构建命令追加 `--verbose`，或给 profiler 命令追加 `VERBOSE=1`。
+
+配置、构建和打包按顺序执行，前一步成功才会进入下一步。任一步命令失败时，`build.sh` 都会以状态码 `1` 退出。排查失败时，查看 `execute command: … failed.` 中的命令及其输出。
 
 ## 6. 关键变量
 

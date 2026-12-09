@@ -14,7 +14,7 @@ bash build.sh --pkgs=<PACKAGES> [-j<N>] [-v] [--pkg-type=run|rpm|deb|deb,rpm|all
 ```
 
 - Build dir: `build/`. Output (packaged artifacts): `build_out/`.
-- `build.sh` runs `cmake -S superbuild -B build` then `cmake --build build --target package`.
+- `build.sh` creates `build/`, `build_out/`, and `build/.cmake/api/v1/query/codemodel-v2`, then runs `cmake -S superbuild -B build`, builds with `cmake --build build -j<N>` (or `<TOOL> -C build -j<N>` when `--make-profiler <TOOL>` is set), and finally runs `cpack -B build --config build/CPackConfig.cmake`.
 - A full build requires the sibling CANN repos present under `CANN_TOP_DIR` and a CANN toolkit install. Without these the superbuild cannot resolve dependencies — do not attempt to "fix" this by making the repo standalone.
 - `ASCEND_CANN_PACKAGE_PATH` (toolkit install) resolution order in `build.sh`: `-p/--cann_path` → `ASCEND_HOME_PATH` → `ASCEND_OPP_PATH` → default dirs (`~/Ascend/cann` non-root, `/usr/local/Ascend/cann` root).
 - `--build_host_only` skips the device cross-compile step by setting `ENABLE_BUILD_DEVICE=FALSE`; when `build.sh` is not used, `ENABLE_BUILD_DEVICE` defaults to `TRUE` (see host/device split below).

@@ -92,12 +92,13 @@ bash build.sh --pkgs=npu-runtime --build_host_only
 | `--cov` | 启用代码覆盖率 | 关闭 |
 | `-p` / `--cann_path` | 指定 CANN 工具包安装路径 | 自动查找 |
 | `--cann_3rd_lib_path` | 第三方库路径 | `./output/third_party` |
+| `--cann-version=<VERSION>` | 指定 CANN 统一版本号，覆盖组件仓 `version.cmake` 中的版本（传入 `CANN_UNIFIED_VERSION`） | 无 |
 | `--binary-pkgs=<PACKAGES>` | 使用指定包的二进制产物而非编译 | — |
 | `--enable-sign` | 启用代码签名 | 关闭 |
 | `--sign-script <PATH>` | 指定签名脚本路径 | 内置默认 |
 | `--superbuild-config=<PATH>` | 自定义 superbuild 配置文件 | 无 |
 | `--rule-launch <TOOL>` | 设置编译器和链接器启动规则 | 无 |
-| `--make-profiler <TOOL>` | 设置make阶段性能剖析工具 | 无 |
+| `--make-profiler <TOOL>` | 用指定工具执行构建步骤，配置和打包步骤照常执行 | 无 |
 | `--cmake-extra-args <ARGS>` | 支持向cmake工程传递的额外参数，每项须使用 `KEY=VALUE`，键不能为空，值可为空。多项用逗号分隔，如 `--cmake-extra-args ENABLE_BUILD_DEVICE=OFF,USE_CXX_API=1` | 无 |
 | `--host-toolchain=<PATH>` | 指定 host 侧 `CMAKE_TOOLCHAIN_FILE` | 无 |
 | `--host-toolchain-dir=<PATH>` | 指定 host 侧 `TOOLCHAIN_DIR`（toolchain file 内部引用的编译器根目录） | 无 |
@@ -132,10 +133,14 @@ build.sh 执行目录混淆）；组件仓单仓 `build.sh` 无透传参数时�
 
 ## 构建流程
 
-`build.sh` 执行两步：
+`build.sh` 将脚本所在目录作为 `BASEPATH`，将 `BUILD_PATH` 设为 `${BASEPATH}/build`，`OUTPUT_PATH` 设为 `${BASEPATH}/build_out`，然后依次执行以下步骤。
 
-1. `cmake -S superbuild -B build` — 配置阶段，解析依赖、生成 Makefile
-2. `cmake --build build --target package` — 编译并打包
+1. 初始化目录与 File API。创建 `build/` 和 `build_out/` 目录，并在 `build/.cmake/api/v1/query/` 下写入 `codemodel-v2`（启用 CMake File API，供 IDE/clangd 使用）。
+2. 配置。运行 `cmake -S "$BASEPATH/superbuild" -B "$BUILD_PATH"`，并传入脚本生成的 CMake 参数。
+3. 构建。默认运行 `cmake --build "$BUILD_PATH" "-j${THREAD_NUM}"`，使用 `-v` 或 `--verbose` 时追加 `--verbose`。指定 `--make-profiler <TOOL>` 时，这一步改用 `<TOOL> -C "$BUILD_PATH" "-j${THREAD_NUM}"`，详细输出模式下追加 `VERBOSE=1`。
+4. 打包。构建成功后，单独运行 `cpack -B "$BUILD_PATH" --config "$BUILD_PATH/CPackConfig.cmake"`，将产物输出到 `build_out/`。
+
+任一步命令失败时，脚本都会打印 `execute command: … failed.` 并以状态码 `1` 退出。根据日志中显示的命令判断故障发生在配置、构建还是打包步骤。
 
 配置阶段会：
 - 解析 `--pkgs` 指定的包及其依赖链
