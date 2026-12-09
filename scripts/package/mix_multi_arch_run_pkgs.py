@@ -336,9 +336,10 @@ class MixCommand:
         """检查pkgs参数。"""
         ret = True
         for pkg in self.args.pkgs:
-            if not os.path.exists(pkg):
-                self.logger.error(f"Package {pkg} doesn't exist!")
+            if not os.path.isfile(pkg):
+                self.logger.error(f"Package {pkg} must be a regular file!")
                 ret = False
+                continue
             if get_path_ext(pkg) != RUN_SUFFIX:
                 self.logger.error(
                     f"Package {pkg} needs to be a run package(with extension {RUN_SUFFIX})!"

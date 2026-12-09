@@ -52,9 +52,22 @@ class TestMixCommand:
     )
     def test_check_args_pkgs_suffix_check(self, test_item):
         args = Namespace(**test_item)
-        with patch.object(os.path, "exists", return_value=True):
+        with patch.object(os.path, "isfile", return_value=True):
             result = MixCommand(args)._check_args_pkgs()
         assert args.expected == result
+
+
+@pytest.mark.parametrize("filename", ["directory.run", "missing.run"])
+def test_rejects_run_package_directory_or_missing_path(tmp_path, filename, capsys):
+    candidate = tmp_path / filename
+    if filename == "directory.run":
+        candidate.mkdir()
+    command = MixCommand(Namespace(pkgs=[str(candidate)]))
+
+    assert command._check_args_pkgs() is False
+    captured = capsys.readouterr()
+    assert str(candidate) in captured.out + captured.err
+    assert "must be a regular file" in captured.out + captured.err
 
 
 def run_mix_with_repack_results(monkeypatch, repack_results):
