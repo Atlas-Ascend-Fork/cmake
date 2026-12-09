@@ -37,19 +37,19 @@ target_compile_options(intf_pub_base INTERFACE
 if(ENABLE_STRICT_WARNINGS)
     target_compile_options(intf_pub_base INTERFACE
         -Wformat=2
-        -Wformat-overflow=2
-        -Wformat-truncation=2
-        -Wduplicated-cond
-        -Wlogical-op
+        $<$<OR:$<COMPILE_LANG_AND_ID:C,GNU>,$<COMPILE_LANG_AND_ID:CXX,GNU>>:-Wformat-overflow=2>
+        $<$<OR:$<COMPILE_LANG_AND_ID:C,GNU>,$<COMPILE_LANG_AND_ID:CXX,GNU>>:-Wformat-truncation=2>
+        $<$<OR:$<COMPILE_LANG_AND_ID:C,GNU>,$<COMPILE_LANG_AND_ID:CXX,GNU>>:-Wduplicated-cond>
+        $<$<OR:$<COMPILE_LANG_AND_ID:C,GNU>,$<COMPILE_LANG_AND_ID:CXX,GNU>>:-Wlogical-op>
         -Winit-self
-        -Wtrampolines
-        -Wshift-overflow=2
+        $<$<OR:$<COMPILE_LANG_AND_ID:C,GNU>,$<COMPILE_LANG_AND_ID:CXX,GNU>>:-Wtrampolines>
+        $<$<OR:$<COMPILE_LANG_AND_ID:C,GNU>,$<COMPILE_LANG_AND_ID:CXX,GNU>>:-Wshift-overflow=2>
         -Wpointer-arith
         -Wcast-qual
         -Wcast-align
         -Wvla
         -Wdouble-promotion
-        -Wshadow=local
+        $<$<OR:$<COMPILE_LANG_AND_ID:C,GNU>,$<COMPILE_LANG_AND_ID:CXX,GNU>>:-Wshadow=local>
         -Wdate-time
         $<$<COMPILE_LANGUAGE:CXX>:-Wnon-virtual-dtor>
     )
