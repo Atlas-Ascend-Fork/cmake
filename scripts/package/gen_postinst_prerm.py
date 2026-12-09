@@ -20,7 +20,7 @@ SPECIAL_MODULES = {"EngineeringCommon", "DevlibCommon", "SetEnvCommon"}
 
 def read_append_file(filepath):
     """读取追加脚本文件内容，如果文件不存在或为空则返回空字符串"""
-    if not filepath:
+    if not filepath or not os.path.lexists(filepath):
         return ""
     try:
         with open(filepath, "r") as f:
@@ -29,10 +29,8 @@ def read_append_file(filepath):
                 # 确保追加内容以换行开头
                 return "\n" + content + "\n"
             return ""
-    except FileNotFoundError:
-        return ""
-    except Exception:
-        return ""
+    except OSError as error:
+        raise OSError(f"Cannot read custom package hook {filepath}: {error}") from error
 
 
 # 这里需要一个版本号，然后一个组件名

@@ -99,14 +99,16 @@ class TestGenPostinstPrerm:
 
     @staticmethod
     def test_read_append_file_exception(monkeypatch, tmp_path):
-        """测试文件打开抛出异常（如无权限）时，捕获并返回空""，不阻断流程"""
+        """测试不可读的追加脚本会报告错误。"""
+        err_file = tmp_path / "error.sh"
+        err_file.write_text("echo err")
 
         def mock_open(*args, **kwargs):
             raise PermissionError("Mocked error")
 
         monkeypatch.setattr("builtins.open", mock_open)
-        result = gen_postinst_prerm.read_append_file(str(tmp_path / "error.sh"))
-        assert result == ""
+        with pytest.raises(OSError, match="Cannot read custom package hook"):
+            gen_postinst_prerm.read_append_file(str(err_file))
 
     @staticmethod
     @pytest.mark.parametrize(
