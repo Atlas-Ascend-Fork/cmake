@@ -68,7 +68,7 @@ gen_version_header() {
     local pre_release base_expr pre_release_expr year timestamp
 
     if ! grep -Eq "^[0-9]+\.[0-9]+\.[0-9]+" <<< "$version"; then
-        echo "error: Invalid version number: $version! (package_name=${package_name})"
+        echo "error: Invalid version number: $version! (package_name=${package_name})" >&2
         return 1
     fi
 
@@ -175,7 +175,9 @@ main() {
         if [[ ! -d "$output_dir" ]]; then
             mkdir -p "$output_dir"
         fi
-        "${cmd[@]}" > "$output"
+        local generated_header
+        generated_header=$(set -e; "${cmd[@]}")
+        printf '%s\n' "$generated_header" > "$output"
     fi
 }
 
