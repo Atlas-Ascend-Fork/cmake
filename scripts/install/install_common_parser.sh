@@ -31,7 +31,7 @@ PARALLEL_FIFO="none"
 COPY_COMMAND="cp -rf"
 MOVE_COMMAND="mv -f"
 
-curpath="$(dirname $(readlink -f "${BASH_SOURCE:-$0}"))"
+curpath="$(dirname "$(readlink -f "${BASH_SOURCE:-$0}")")"
 
 # 导入公共库
 common_func_v2_path="${curpath}/common_func_v2.inc"
@@ -1339,22 +1339,22 @@ package_custom_script() {
     local install_path="$2"
     local version_dir="$3"
     local custom_options="$4"
-    local ret install_options=""
+    local ret
 
     if [ ! -f "${curpath}/${script_name}" ]; then
         return 0
     fi
 
-    install_options="--install-path=${install_path}"
+    set -- "--install-path=${install_path}"
 
     if [ "${version_dir}" != "" ]; then
-        install_options="${install_options} --version-dir=${version_dir}"
+        set -- "$@" "--version-dir=${version_dir}"
     fi
 
     expand_custom_options "custom_options" "${custom_options}"
 
-    chmod u+x ${curpath}/${script_name}
-    ${curpath}/${script_name} ${install_options} ${custom_options}
+    chmod u+x "${curpath}/${script_name}"
+    "${curpath}/${script_name}" "$@" ${custom_options}
     ret="$?" && [ $ret -ne 0 ] && return $ret
 
     return 0
