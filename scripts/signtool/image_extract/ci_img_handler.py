@@ -18,6 +18,7 @@ import textwrap
 import shutil
 import os
 import struct
+import sys
 
 
 def get_args():
@@ -59,6 +60,9 @@ def __write_raw_img(raw, img, code_len, max_copy_size):
         rsv_len -= len(read_buf)  # 按实际读取量递减
 
 
+HEADER_SIZE = 0x2100
+
+
 def check_image_headered(file_path):
     with open(file_path, "rb") as f:
         # 读取前4个字节
@@ -76,35 +80,44 @@ def main():
         raise Exception("No operation found, do nothing")
 
     tmp_file = args.raw + ".tmp"  # 中间暂存文件
-    if not check_image_headered(args.img):  # 无头场景，直接将原镜像拷到tmp
-        shutil.copyfile(args.img, tmp_file)
+    try:
+        extract(args.img, args.raw, tmp_file)
+    except (ValueError, OSError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
+    finally:
+        if os.path.exists(tmp_file):
+            os.remove(tmp_file)
+
+
+def extract(img_path, raw_path, tmp_file):
+    if not check_image_headered(img_path):  # 无头场景，直接将原镜像拷到tmp
+        shutil.copyfile(img_path, tmp_file)
     else:
-        with open(args.img, "rb") as img:  # 有头场景，将原镜像实际镜像长度拷出到tmp
-            img.seek(0x478)
-            code_len_bytes = img.read(4)
-            if len(code_len_bytes) < 4:
+        with open(img_path, "rb") as img:  # 有头场景，将原镜像实际镜像长度拷出到tmp
+            file_size = os.path.getsize(img_path)
+            if file_size < HEADER_SIZE:
                 raise ValueError(
-                    "Truncated image header: unable to read code_len at offset 0x478"
+                    f"Headered image is too short: {file_size} bytes, "
+                    f"need at least 0x{HEADER_SIZE:x}"
                 )
-            code_len = struct.unpack("<I", code_len_bytes)[0]
+            img.seek(0x478)
+            code_len = struct.unpack("<I", img.read(4))[0]
             # 检验二进制头字段：code_len必须合法范围且与文件大小一致
             if code_len < 0x100:
                 raise ValueError(
                     f"Invalid code_len: (0x{code_len:x}), must be >= 0x100"
                 )
-            file_size = img.seek(0, os.SEEK_END)
             if code_len > file_size:
                 raise ValueError(
                     f"Invalid code_len: (0x{code_len:x}), must be <= file size: (0x{file_size:x})"
                 )
-            max_copy_size = file_size - 0x2100
+            max_copy_size = file_size - HEADER_SIZE
             if max_copy_size < code_len - 0x100:
                 raise ValueError("Image payload is shorter than code_len")
             with open(tmp_file, "wb+") as raw:
                 __write_raw_img(raw, img, code_len, max_copy_size)
-    shutil.copyfile(tmp_file, args.raw)
-    if os.path.exists(tmp_file):
-        os.remove(tmp_file)
+    shutil.copyfile(tmp_file, raw_path)
 
 
 if __name__ == "__main__":

@@ -65,14 +65,55 @@ def test_without_rcvr_keeps_existing_error(tmp_path):
     assert "No operation found, do nothing" in result.stderr
 
 
-def test_truncated_headered_image_raises_value_error(tmp_path):
-    """Reject a truncated headered image before code_len with ValueError."""
-    image = tmp_path / "truncated.bin"
+def _build_headered_image(size: int, code_len: int, payload: bytes) -> bytes:
+    """有头镜像：前 4 字节 magic，0x478 处 code_len，0x2100 起为载荷。"""
+    image = bytearray(size)
+    image[0:4] = (0x55AA55AA).to_bytes(4, "little")
+    image[0x478:0x47C] = code_len.to_bytes(4, "little")
+    image[0x2100 : 0x2100 + len(payload)] = payload
+    return bytes(image)
+
+
+def test_headered_image_too_short_reports_error(tmp_path):
+    """有头镜像不足 0x47c 字节时报可读错误，而不是 struct.error 追溯。"""
+    image = tmp_path / "short.bin"
     raw = tmp_path / "raw.bin"
-    image.write_bytes((0x55AA55AA).to_bytes(4, "little") + b"\x00" * 16)
+    image.write_bytes((0x55AA55AA).to_bytes(4, "little") + b"\x00" * 100)
 
     result = run_tool("-img", str(image), "-raw", str(raw), "--rcvr")
 
-    assert result.returncode != 0
-    assert "ValueError" in result.stderr
+    assert result.returncode == 1
+    assert "too short" in result.stderr
     assert "struct.error" not in result.stderr
+    assert "Traceback" not in result.stderr
+    assert not raw.exists()
+    assert not (tmp_path / "raw.bin.tmp").exists()
+
+
+def test_headered_image_without_code_len_field_reports_error(tmp_path):
+    """长度刚好到 code_len 偏移但缺字段时同样报错。"""
+    image = tmp_path / "edge.bin"
+    raw = tmp_path / "raw.bin"
+    image.write_bytes((0x55AA55AA).to_bytes(4, "little") + b"\x00" * (0x478 - 4))
+
+    result = run_tool("-img", str(image), "-raw", str(raw), "--rcvr")
+
+    assert result.returncode == 1
+    assert "too short" in result.stderr
+    assert not raw.exists()
+
+
+def test_headered_image_recovers_payload(tmp_path):
+    """合法有头镜像仍按 code_len 还原载荷，成功后不残留 .tmp。"""
+    payload = bytes(range(256))
+    image = tmp_path / "good.bin"
+    raw = tmp_path / "raw.bin"
+    image.write_bytes(
+        _build_headered_image(0x2100 + len(payload), 0x100 + len(payload), payload)
+    )
+
+    result = run_tool("-img", str(image), "-raw", str(raw), "--rcvr")
+
+    assert result.returncode == 0, result.stderr
+    assert raw.read_bytes() == payload
+    assert not (tmp_path / "raw.bin.tmp").exists()
