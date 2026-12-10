@@ -808,6 +808,95 @@ class TestMainCLI:
         assert "IWYU 头文件依赖分析报告" in content
 
     @staticmethod
+    @pytest.mark.parametrize("alias_type", ["same", "symlink", "hardlink"])
+    def test_report_out_rejects_input_log(
+        tmp_path: Path, caplog: LogCaptureFixture, alias_type: str
+    ) -> None:
+        log_file = tmp_path / "iwyu.log"
+        log_file.write_text(SAMPLE_LOG, encoding="utf-8")
+        report_file = tmp_path / "report.txt"
+        if alias_type == "same":
+            report_file = log_file
+        elif alias_type == "symlink":
+            report_file.symlink_to(log_file)
+        else:
+            os.link(log_file, report_file)
+        sys.argv = ["prog", str(log_file), "--report-out", str(report_file)]
+        with pytest.raises(SystemExit) as error:
+            iwyu_log_parser.main()
+        assert error.value.code == 1
+        assert "报告文件与输入日志指向同一文件" in caplog.text
+        assert log_file.read_text(encoding="utf-8") == SAMPLE_LOG
+        assert report_file.samefile(log_file)
+
+    @staticmethod
+    @pytest.mark.parametrize("alias_type", ["same", "symlink", "hardlink"])
+    def test_report_out_rejects_redirected_stdin(
+        tmp_path: Path, alias_type: str
+    ) -> None:
+        log_file = tmp_path / "iwyu.log"
+        log_file.write_text(SAMPLE_LOG, encoding="utf-8")
+        report_file = tmp_path / "report.txt"
+        if alias_type == "same":
+            report_file = log_file
+        elif alias_type == "symlink":
+            report_file.symlink_to(log_file)
+        else:
+            os.link(log_file, report_file)
+
+        with log_file.open(encoding="utf-8") as stdin:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    iwyu_log_parser.__file__,
+                    "-",
+                    "--report-out",
+                    str(report_file),
+                ],
+                stdin=stdin,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        assert result.returncode == 1
+        assert "报告文件与输入日志指向同一文件" in result.stderr
+        assert log_file.read_text(encoding="utf-8") == SAMPLE_LOG
+        assert report_file.samefile(log_file)
+
+    @staticmethod
+    def test_report_out_accepts_piped_stdin(tmp_path: Path) -> None:
+        report_file = tmp_path / "report.txt"
+        report_file.write_text("previous report", encoding="utf-8")
+        result = subprocess.run(
+            [
+                sys.executable,
+                iwyu_log_parser.__file__,
+                "-",
+                "--report-out",
+                str(report_file),
+            ],
+            input=SAMPLE_LOG,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0
+        assert "IWYU 头文件依赖分析报告" in report_file.read_text(encoding="utf-8")
+
+    @staticmethod
+    def test_report_out_accepts_stdin_without_fileno(
+        tmp_path: Path, monkeypatch: MonkeyPatch
+    ) -> None:
+        report_file = tmp_path / "report.txt"
+        report_file.write_text("previous report", encoding="utf-8")
+        monkeypatch.setattr(sys, "stdin", io.StringIO(SAMPLE_LOG))
+        monkeypatch.setattr(
+            sys, "argv", ["prog", "-", "--report-out", str(report_file)]
+        )
+        iwyu_log_parser.main()
+        assert "IWYU 头文件依赖分析报告" in report_file.read_text(encoding="utf-8")
+
+    @staticmethod
     def test_fix_flow(tmp_path: Path, caplog: LogCaptureFixture) -> None:
         caplog.set_level(logging.INFO)
         fpath = make_source_file(

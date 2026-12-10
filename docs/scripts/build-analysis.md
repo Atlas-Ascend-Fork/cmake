@@ -85,6 +85,8 @@ iwyu_tool.py -p build/ | python3 "$IWYU_PARSER" -
 python3 "$IWYU_PARSER" iwyu.log --report-out report.txt
 ```
 
+导出报告时，输出路径应指向与输入日志不同的文件。此检查也适用于用 `< iwyu.log` 重定向输入，以及通过符号链接或硬链接指定报告目标。
+
 ### 3. 自动修复（推荐流程）
 
 采用两阶段修复，确保安全可控：

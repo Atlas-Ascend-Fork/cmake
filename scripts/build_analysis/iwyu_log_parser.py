@@ -10,6 +10,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 import argparse
+import io
 import logging
 import os
 import re
@@ -566,9 +567,31 @@ def read_log(log_input: str) -> str:
         raise IwyuLogParserError(f"读取日志文件失败: {log_input}: {e}") from e
 
 
-def _save_report(report_text: str, report_out: str) -> None:
-    """保存报告到文件。"""
+def _same_log_file(log_input: str, report_out: str) -> bool:
+    """判断报告目标是否指向命名日志或 stdin 重定向的普通文件。"""
     try:
+        report_stat = os.stat(report_out)
+    except FileNotFoundError:
+        return False
+    if log_input == "-":
+        try:
+            input_stat = os.fstat(sys.stdin.fileno())
+        except (AttributeError, io.UnsupportedOperation):
+            return False
+        if not stat.S_ISREG(input_stat.st_mode):
+            return False
+    else:
+        input_stat = os.stat(log_input)
+    return os.path.samestat(input_stat, report_stat)
+
+
+def _save_report(report_text: str, report_out: str, log_input: str) -> None:
+    """保存报告到与输入日志不同的文件。"""
+    try:
+        if _same_log_file(log_input, report_out):
+            error = f"报告文件与输入日志指向同一文件: {report_out}"
+            logger.error(error)
+            raise IwyuLogParserError(error)
         with open(report_out, "w", encoding=FILE_ENCODING, errors=FILE_ERRORS) as f:
             f.write(report_text)
         logger.info("报告已保存至: %s", report_out)
@@ -625,7 +648,7 @@ def main() -> None:
         logger.info("\n%s", report_text)
 
         if args.report_out and not args.dry_run:
-            _save_report(report_text, args.report_out)
+            _save_report(report_text, args.report_out, args.log_input)
 
         if args.fix:
             _run_fix(parser, dry_run=args.dry_run)
