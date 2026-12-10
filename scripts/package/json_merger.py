@@ -25,6 +25,9 @@ def load_json_file(file_path: str) -> dict:
             content = json.load(f)
         if not isinstance(content, dict):
             raise ValueError(f"JSON manifest root must be an object: {file_path}")
+        for field in ("binList", "binListWithLoadPriority"):
+            if field in content and not isinstance(content[field], list):
+                raise ValueError(f"{file_path}: {field} must be a list")
         return content
     except FileNotFoundError as e:
         raise FileNotFoundError(f"File not found: {file_path}") from e

@@ -10,6 +10,8 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
+import json
+
 import pytest
 from .. import json_merger
 
@@ -36,3 +38,25 @@ def test_incomplete_or_ambiguous_mode(inputs, tmp_path):
 )
 def test_valid_modes(inputs):
     assert json_merger.parse_args([*inputs, "--output-file", "out.json"])
+
+
+@pytest.mark.parametrize("field", ["binList", "binListWithLoadPriority"])
+@pytest.mark.parametrize("invalid", ["bad", {}, None, 42])
+@pytest.mark.parametrize("batch", [False, True])
+def test_non_list_manifest_fields_preserve_output(
+    field, invalid, batch, tmp_path, capsys
+):
+    base = tmp_path / "base.json"
+    update = tmp_path / "update.json"
+    output = tmp_path / "out.json"
+    base.write_text(json.dumps({field: invalid}), encoding="utf-8")
+    update.write_text(json.dumps({field: ["entry"]}), encoding="utf-8")
+    output.write_bytes(b"previous manifest")
+    if batch:
+        args = ["--input-files", str(base)]
+    else:
+        args = ["--base-file", str(base), "--update-file", str(update)]
+
+    assert json_merger.cli([*args, "--output-file", str(output)]) == 1
+    assert capsys.readouterr().err.strip() == f"{base}: {field} must be a list"
+    assert output.read_bytes() == b"previous manifest"
