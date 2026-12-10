@@ -1076,6 +1076,13 @@ set_install_permissions() {
     if [ -d "${install_path_full}/python/site-packages" ]; then
         find "${install_path_full}/python/site-packages" -type f -exec chmod "${file_mod}" {} + 2>/dev/null
         find "${install_path_full}/python/site-packages/bin" -type f -exec chmod "${exec_mod}" {} + 2>/dev/null
+        # OpKit 的编译工具位于包内 bin，单独恢复执行位。
+        local opkit_opt="python/site-packages/opkit/bin/opkit-opt"
+        local opkit_path="${install_path_full}/${opkit_opt}"
+        if [ -f "${opkit_path}" ] &&
+            [ "$(readlink -f "${opkit_path}")" = "$(readlink -f "${install_path_full}")/${opkit_opt}" ]; then
+            chmod "${exec_mod}" "${opkit_path}"
+        fi
         find "${install_path_full}/python/site-packages" -type f \(  -name "*.py" -o -name "*.sh" -o -name "*.bash" -o -name "*.fish" -o -name "*.csh" \) -exec chmod "${exec_mod}" {} + 2>/dev/null
     fi
 
