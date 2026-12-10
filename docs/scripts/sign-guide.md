@@ -46,18 +46,7 @@
 
 ### 1. 通过 CMake 集成（推荐）
 
-在组件仓的 `CMakeLists.txt` 中调用 `add_cann_sign_file`：
-
-```cmake
-add_cann_sign_file(
-    INPUT ${CMAKE_CURRENT_BINARY_DIR}/my_image.bin
-    CONFIG ${CMAKE_CURRENT_SOURCE_DIR}/bios_check_cfg.xml
-    RESULT_VAR SIGNED_IMAGE
-    DEPENDS my_image_target
-)
-```
-
-通过 `VERSION` 参数为签名目标指定版本号（必选）：
+在组件仓的 `CMakeLists.txt` 中调用 `add_cann_sign_file`（其中 `VERSION` 为必选参数）：
 
 ```cmake
 add_cann_sign_file(

@@ -265,7 +265,7 @@ add_cann_version_info_targets(EXTRA_FIELDS "host_only=true")
 
 ## 签名
 
-### `add_cann_sign_file(INPUT <path> CONFIG <path> RESULT_VAR <var> [options...])`
+### `add_cann_sign_file(INPUT <path> CONFIG <path> RESULT_VAR <var> VERSION <version> [options...])`
 
 添加代码签名步骤。
 
