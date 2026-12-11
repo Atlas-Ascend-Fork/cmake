@@ -35,7 +35,7 @@ ORIGINAL_DEB="$(realpath "$DEB_FILE")"
 ORIGINAL_DIR="$(dirname "$ORIGINAL_DEB")"
 ORIGINAL_FILENAME="$(basename "$ORIGINAL_DEB")"
 
-cp "$DEB_FILE" "$WORK_DIR/"
+cp "$ORIGINAL_DEB" "$WORK_DIR/"
 cd "$WORK_DIR"
 
 ar x "$ORIGINAL_FILENAME"
@@ -64,7 +64,7 @@ fi
 sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' control/control
 
 # 重新打包 control
-rm -f control.tar.xz control.tar.gz
+rm -f control.tar.xz control.tar.gz control.tar.zst
 tar -C control -cJf control.tar.xz .
 rm -rf control
 
