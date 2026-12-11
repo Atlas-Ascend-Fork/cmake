@@ -111,6 +111,7 @@ else()
         UPDATE_COMMAND ""
         SOURCE_DIR ${ZLIB_SRC_DIR}
         CONFIGURE_COMMAND ${CMAKE_COMMAND}
+            -G ${CMAKE_GENERATOR}
             -DCMAKE_INSTALL_PREFIX=${ZLIB_INSTALL_DIR}
             -DCMAKE_C_FLAGS=${ZLIB_C_FLAGS}
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5
@@ -119,8 +120,7 @@ else()
             -DLLVM_PATH=${LLVM_PATH}
             ${ZLIB_TOOLCHAIN_ARGS}
             <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE)
-        INSTALL_COMMAND $(MAKE) install
+        BUILD_BYPRODUCTS ${ZLIB_LIBRARY} ${MINIZIP_LIBRARY}
         DEPENDS zlib_src
         EXCLUDE_FROM_ALL TRUE
     )

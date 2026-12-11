@@ -58,6 +58,7 @@ ExternalProject_Add(benchmark_build
     TIMEOUT 300
     ${BENCHMARK_EXTRA_ARGS}
     CONFIGURE_COMMAND ${CMAKE_COMMAND}
+        -G ${CMAKE_GENERATOR}
         -DBENCHMARK_ENABLE_GTEST_TESTS=OFF
         -DCMAKE_BUILD_TYPE=Release
         -DCMAKE_CXX_FLAGS=${benchmark_CXXFLAGS}
@@ -71,8 +72,7 @@ ExternalProject_Add(benchmark_build
         -DBUILD_SHARED_LIBS=ON
         -DCMAKE_MACOSX_RPATH=TRUE
         <SOURCE_DIR>
-    BUILD_COMMAND $(MAKE)
-    INSTALL_COMMAND $(MAKE) install
+    BUILD_BYPRODUCTS ${BENCHMARK_SHARED_LLIBRARY_DIR}
     EXCLUDE_FROM_ALL TRUE
 )
 add_dependencies(benchmark::benchmark benchmark_build)
