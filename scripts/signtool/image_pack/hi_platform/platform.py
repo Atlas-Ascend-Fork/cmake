@@ -20,6 +20,29 @@ import binascii
 import os
 
 
+# ESBC 头里的 tag / version 是固定 16 字节字段，超出时 struct 会静默截断
+CODE_TAG_SIZE = 16
+VERSION_SIZE = 16
+
+
+def _encode_header_string(name, value, size):
+    """把 tag/version 编码为固定长度字段，超长或非 ASCII 时明确报错。
+
+    size 由调用方传入（字段宽度），便于不同头字段复用同一校验逻辑。
+    """
+    if not isinstance(value, str):
+        raise ValueError(f"{name} must be a string: {value!r}")
+    try:
+        encoded = value.encode("ascii")
+    except UnicodeEncodeError as error:
+        raise ValueError(f"{name} must be ASCII: {value!r}") from error
+    if len(encoded) > size:
+        raise ValueError(
+            f"{name} must be at most {size} bytes, got {len(encoded)}: {value!r}"
+        )
+    return encoded
+
+
 def __construct_header(
     N_buf,
     E_buf,
@@ -89,10 +112,10 @@ def __construct_header(
     cms_flag = int(0).to_bytes(16, "big")
     code_nvcnt = int(0).to_bytes(8, "big")
     if tag is None:
-        code_tag = int(0).to_bytes(16, "big")
+        code_tag = int(0).to_bytes(CODE_TAG_SIZE, "big")
     else:
-        code_tag = bytes(str(tag), "ascii")
-    ver_value = bytes(version, "ascii")
+        code_tag = _encode_header_string("tag", tag, CODE_TAG_SIZE)
+    ver_value = _encode_header_string("version", version, VERSION_SIZE)
     ver_padding_val = "ff" * 0x10
     ver_padding = binascii.a2b_hex(ver_padding_val)
     padding_val = "ff" * 0x44  # fixed padding at the end of header
