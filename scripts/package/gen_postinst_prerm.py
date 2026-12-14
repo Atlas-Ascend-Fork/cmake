@@ -23,7 +23,7 @@ def read_append_file(filepath):
     if not filepath or not os.path.lexists(filepath):
         return ""
     try:
-        with open(filepath, "r") as f:
+        with open(filepath, "r", encoding="utf-8") as f:
             content = f.read().strip()
             if content:
                 # 确保追加内容以换行开头
@@ -49,7 +49,7 @@ def generate_postinst(
         f'INSTALL_PATH="/usr/local/Ascend/cann-{version}"',
         f'PKG_ARCH_NAME="{platform.machine()}"',
         'DB_FILE="${INSTALL_PATH}/var/ascend_package_db.info"',
-        'mkdir -p $(dirname "$DB_FILE")',
+        'mkdir -p "$(dirname "$DB_FILE")"',
         'touch "$DB_FILE"',
         "",
         f'PACKAGE_NAME="{package_name}"',
@@ -76,7 +76,8 @@ def generate_postinst(
                 f'ln -sfnr "$INSTALL_PATH"/"{target}" "$INSTALL_PATH"/"{link}"'
             )
             lines.append("")
-        lines.pop()  # 移除最后一个空行，保持整洁
+        if symlinks:
+            lines.pop()  # 移除最后一个空行，保持整洁
         lines.append("")
 
         # 对于特殊模块，处理数据库记录
