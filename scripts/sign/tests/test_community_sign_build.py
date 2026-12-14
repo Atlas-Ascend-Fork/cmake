@@ -400,6 +400,15 @@ class TestPrepareCrl:
 
     @staticmethod
     @mock.patch("community_sign_build.subprocess.run")
+    def test_download_oserror(mock_run):
+        """下载命令抛出 OSError（如 curl 不存在）→ 重试耗尽返回 None，不抛异常。"""
+        mock_run.side_effect = FileNotFoundError("curl not found")
+        result = community_sign_build.prepare_crl()
+        assert result is None
+        assert mock_run.call_count == community_sign_build.CRL_DOWNLOAD_RETRIES
+
+    @staticmethod
+    @mock.patch("community_sign_build.subprocess.run")
     def test_download_uses_curl(mock_run):
         """下载命令使用 curl。"""
         mock_run.return_value = CompletedProcess(args=[], returncode=0)
@@ -481,6 +490,15 @@ class TestSignSingleFile:
         f = tmp_path / "a.bin"
         f.touch()
         mock_run.side_effect = TimeoutExpired("signatrust", 600)
+        assert community_sign_build.sign_single_file(str(f), CRL_PATH) is False
+
+    @staticmethod
+    @mock.patch("community_sign_build.subprocess.run")
+    def test_oserror(mock_run, tmp_path):
+        """签名命令抛出 OSError（如 signatrust 不存在）→ False，不抛异常。"""
+        f = tmp_path / "a.bin"
+        f.touch()
+        mock_run.side_effect = FileNotFoundError("signatrust not found")
         assert community_sign_build.sign_single_file(str(f), CRL_PATH) is False
 
     @staticmethod

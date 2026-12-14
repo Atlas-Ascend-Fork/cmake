@@ -131,6 +131,14 @@ def _download_crl_once(cmd: List[str], crl_path: str, attempt: int) -> bool:
             "download crl timeout, attempt %d/%d", attempt, CRL_DOWNLOAD_RETRIES
         )
         return False
+    except OSError as exc:
+        logger.warning(
+            "download crl failed (%s), attempt %d/%d",
+            exc,
+            attempt,
+            CRL_DOWNLOAD_RETRIES,
+        )
+        return False
 
     if result.returncode != 0:
         logger.warning(
@@ -202,6 +210,9 @@ def sign_single_file(input_file: str, crl_path: str) -> bool:
         )
     except subprocess.TimeoutExpired:
         logger.error("sign timeout: %s", input_file)
+        return False
+    except OSError as exc:
+        logger.error("sign command failed for %s: %s", input_file, exc)
         return False
 
     # 签名失败，打印 signatrust 输出便于定位
