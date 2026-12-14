@@ -78,11 +78,15 @@ def configure(source: Path) -> subprocess.CompletedProcess:
     )
 
 
-@pytest.mark.parametrize("package", PACKAGES)
+@pytest.mark.parametrize(
+    ("package", "target_names"), [*PACKAGES.items(), ("aicpu", "aicpu_headers")]
+)
 @pytest.mark.parametrize("target_kind", ["INTERFACE", "INTERFACE IMPORTED"])
-def test_reuse_parent_targets(tmp_path: Path, package: str, target_kind: str):
+def test_reuse_parent_targets(
+    tmp_path: Path, package: str, target_names: str, target_kind: str
+):
     """Sibling consumers reuse complete targets and report a successful lookup."""
-    targets = PACKAGES[package].split()
+    targets = target_names.split()
     definitions = "\n".join(
         f"add_library({target} {target_kind})\n"
         f"target_compile_definitions({target} INTERFACE FROM_PARENT=1)"
@@ -108,7 +112,7 @@ if(NOT {package}_FOUND)
     message(FATAL_ERROR "Existing targets must satisfy {package}")
 endif()
 find_package({package} REQUIRED MODULE)
-foreach(target IN ITEMS {PACKAGES[package]})
+foreach(target IN ITEMS {target_names})
     get_target_property(definitions ${{target}} INTERFACE_COMPILE_DEFINITIONS)
     if(NOT definitions STREQUAL "FROM_PARENT=1")
         message(FATAL_ERROR "Target properties changed: ${{target}}")

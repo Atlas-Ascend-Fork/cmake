@@ -12,6 +12,7 @@ if(aicpu_FOUND)
 endif()
 
 if(TARGET aicpu_headers)
+    set(aicpu_FOUND TRUE)
     return()
 endif()
 
