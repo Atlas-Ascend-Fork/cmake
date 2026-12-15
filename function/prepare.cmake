@@ -368,7 +368,16 @@ macro(init_cann_project)
             )
         endif()
 
-        option(ENABLE_CCACHE "Enable ccache" TRUE)
+        if(DEFINED CACHE{ENABLE_CCACHE})
+            set(ENABLE_CCACHE "${ENABLE_CCACHE}" CACHE BOOL "Enable ccache")
+        else()
+            if(DEFINED ENV{CANN_ENABLE_CCACHE})
+                set(ENABLE_CCACHE "$ENV{CANN_ENABLE_CCACHE}" CACHE BOOL "Enable ccache")
+            else()
+                set(ENABLE_CCACHE "TRUE" CACHE BOOL "Enable ccache")
+            endif()
+        endif()
+
         if(ENABLE_CCACHE)
             find_program(CCACHE_PROGRAM ccache)
             if (CCACHE_PROGRAM)
@@ -474,6 +483,7 @@ function(add_cann_device_project component)
             -D CUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}
             -D ENABLE_OPEN_SRC=TRUE
             -D BUILD_OPEN_PROJECT=TRUE
+            -D ENABLE_CCACHE=${ENABLE_CCACHE}
         INSTALL_COMMAND ${CMAKE_CPACK_COMMAND}
         BUILD_ALWAYS TRUE
     )
