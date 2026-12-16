@@ -72,6 +72,8 @@ class TestIsLocalRemote:
         [
             ("/home/build/machine/path/repo", True),
             ("file:///home/build/machine/path/repo", True),
+            ("C:/build/repo.git", True),
+            (r"d:\build\repo.git", True),
             # scp 语法 [user@]host:path，user 可省略
             ("host.example.com:cann/x.git", False),
             ("user@host.example.com:cann/x.git", False),

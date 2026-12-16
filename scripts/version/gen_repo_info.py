@@ -50,7 +50,8 @@ def _run_git(repo_dir: str, *args: str) -> str:
 
 def _is_local_remote(url: str) -> bool:
     """判定 origin 是否为本地形态（本地路径或 file://），此类地址会把构建机路径带入制品。"""
-    if url.startswith("file://"):
+    # Windows 绝对路径中的盘符不是 scp 主机名。
+    if url.startswith("file://") or re.match(r"^[A-Za-z]:[\\/]", url):
         return True
     if "://" in url:
         return False
