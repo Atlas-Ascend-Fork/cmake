@@ -585,13 +585,21 @@ def _same_log_file(log_input: str, report_out: str) -> bool:
     return os.path.samestat(input_stat, report_stat)
 
 
-def _save_report(report_text: str, report_out: str, log_input: str) -> None:
-    """保存报告到与输入日志不同的文件。"""
+def _save_report(
+    report_text: str, report_out: str, log_input: str, sources: list[str]
+) -> None:
+    """保存报告，避免覆盖输入日志及分析涉及的源文件。"""
     try:
         if _same_log_file(log_input, report_out):
             error = f"报告文件与输入日志指向同一文件: {report_out}"
             logger.error(error)
             raise IwyuLogParserError(error)
+        if os.path.exists(report_out):
+            for source in sources:
+                if os.path.exists(source) and os.path.samefile(source, report_out):
+                    error = f"报告文件与待分析源码指向同一文件: {source}"
+                    logger.error(error)
+                    raise IwyuLogParserError(error)
         with open(report_out, "w", encoding=FILE_ENCODING, errors=FILE_ERRORS) as f:
             f.write(report_text)
         logger.info("报告已保存至: %s", report_out)
@@ -648,7 +656,9 @@ def main() -> None:
         logger.info("\n%s", report_text)
 
         if args.report_out and not args.dry_run:
-            _save_report(report_text, args.report_out, args.log_input)
+            _save_report(
+                report_text, args.report_out, args.log_input, list(parser.file_data)
+            )
 
         if args.fix:
             _run_fix(parser, dry_run=args.dry_run)

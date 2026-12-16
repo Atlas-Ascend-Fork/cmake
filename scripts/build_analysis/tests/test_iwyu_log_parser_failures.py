@@ -29,6 +29,28 @@ def _make_remove_log(file_path: Path) -> str:
     )
 
 
+@pytest.mark.parametrize("option", [[], ["--fix"], ["--clean-commented"]])
+@pytest.mark.parametrize("alias", [False, True])
+def test_report_out_preserves_analyzed_source(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, option: list[str], alias: bool
+) -> None:
+    source = tmp_path / "unit.cpp"
+    original = '#include "redundant.h"\nint main() {}\n'
+    source.write_text(original, encoding="utf-8")
+    log = tmp_path / "build.log"
+    log.write_text(_make_remove_log(source), encoding="utf-8")
+    report = source
+    if alias:
+        report = tmp_path / "report.txt"
+        report.symlink_to(source)
+    monkeypatch.setattr(
+        sys, "argv", ["prog", str(log), "--report-out", str(report), *option]
+    )
+    with pytest.raises(SystemExit, match="1"):
+        iwyu_log_parser.main()
+    assert source.read_text(encoding="utf-8") == original
+
+
 def test_report_out_failure_exits(tmp_path: Path, caplog: LogCaptureFixture) -> None:
     log_file = tmp_path / "test.log"
     log_file.write_text("", encoding="utf-8")
