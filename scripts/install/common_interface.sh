@@ -20,7 +20,10 @@ mk_custom_path() {
         if [ -z "$_custom_path" ]; then
             continue
         fi
-        eval "_custom_path=$_custom_path"
+        case "$_custom_path" in
+            "~") _custom_path="$HOME" ;;
+            "~/"*) _custom_path="$HOME/${_custom_path#"~/"}" ;;
+        esac
         if [ ! -d "$_custom_path" ]; then
             mkdir -p "$_custom_path"
             if [ $? -ne 0 ]; then
@@ -29,7 +32,7 @@ mk_custom_path() {
                 return 1
             fi
         fi
-    done < $_custom_path_file
+    done < "$_custom_path_file"
     return 0
 }
 
