@@ -676,7 +676,8 @@ def parse_filelist_content(lines: Iterator[str]) -> Iterator[FileItem]:
             parts[idx] = set(value.split(";"))
 
     line_iter = enumerate(lines, start=1)
-    next(line_iter)
+    if next(line_iter, None) is None:
+        raise FilelistError("Parse filelist failed: missing header.")
     for lineno, line in line_iter:
         line = line.strip()
         parts = line.split(",")
@@ -684,6 +685,11 @@ def parse_filelist_content(lines: Iterator[str]) -> Iterator[FileItem]:
         if len(parts) < 16:
             msg = f"Parse filelist failed at line {lineno}, insufficient number of parameters."
             raise FilelistError(msg)
+
+        if len(parts) > 16:
+            raise FilelistError(
+                f"Parse filelist failed at line {lineno}, too many parameters."
+            )
 
         trans_to_list(parts, 8)  # softlink
         trans_to_list(parts, 14)  # pkg_inner_softlink

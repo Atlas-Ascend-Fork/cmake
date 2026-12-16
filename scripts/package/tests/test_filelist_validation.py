@@ -388,3 +388,13 @@ class TestModuleFunction:
         target_config = {"module": ""}
         result = package_module.get_module(target_config)
         assert result == "NA"
+
+
+@pytest.mark.parametrize("lines", [[], ["header", ",".join(["NA"] * 17)]])
+def test_invalid_filelist_structure_raises_filelist_error(lines):
+    with pytest.raises(filelist.FilelistError):
+        list(filelist.parse_filelist_content(iter(lines)))
+
+
+def test_header_only_filelist_is_empty():
+    assert list(filelist.parse_filelist_content(iter(["header"]))) == []
