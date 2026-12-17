@@ -70,7 +70,7 @@ set_cann_build_dependencies(runtime "CUR_MAJOR_MINOR_VER")
 
 ### `check_cann_build_tool(tool_name [HINT <message>])`
 
-检查构建依赖的工具是否已安装，未安装则 `FATAL_ERROR` 终止。多仓联编时通过全局属性确保同一工具只检查一次。
+检查构建依赖的工具是否已安装，未安装则 `FATAL_ERROR` 终止。多仓联编时通过全局属性确保同一工具只检查一次。再次配置时，若缓存的工具路径已不存在，则重新查找。
 
 | 参数 | 说明 |
 |------|------|

@@ -873,6 +873,10 @@ function(check_cann_build_tool tool_name)
         return()
     endif()
 
+    # find_program 不会复查缓存中的路径，工具移除或迁移后需要重新查找。
+    if(DEFINED CACHE{${tool_name}_EXECUTABLE} AND NOT EXISTS "$CACHE{${tool_name}_EXECUTABLE}")
+        unset(${tool_name}_EXECUTABLE CACHE)
+    endif()
     find_program(${tool_name}_EXECUTABLE ${tool_name})
     if(NOT ${tool_name}_EXECUTABLE)
         set(_msg "Required build tool '${tool_name}' is not found in PATH. Please install it before building.")
