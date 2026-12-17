@@ -42,6 +42,14 @@ find_package_handle_standard_args(opbase
       OPBASE_INC_DIR
 )
 
+if(PRODUCT_SIDE STREQUAL "device")
+  find_package(aicpu_context)
+endif()
+
+if(NOT opbase_FOUND)
+  return()
+endif()
+
 get_filename_component(OPBASE_INC_DIR ${OPBASE_INC_DIR} REALPATH)
 if(OPBASE_LIB_DIR)
   get_filename_component(OPBASE_LIB_DIR ${OPBASE_LIB_DIR} REALPATH)
@@ -75,8 +83,4 @@ if(OPBASE_FOUND)
   set_target_properties(opbase_headers PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${OPBASE_INC_DIRS}"
   )
-endif()
-
-if(PRODUCT_SIDE STREQUAL "device")
-  find_package(aicpu_context)
 endif()

@@ -208,3 +208,41 @@ find_package({package} REQUIRED MODULE)
     assert result.returncode != 0
     assert "Some (but not all) targets" in result.stderr
     assert f"Targets not yet defined: {missing}" in result.stderr
+
+
+def test_opbase_retry_after_missing_headers(tmp_path: Path):
+    """An optional lookup with only the library must not poison the next lookup."""
+    (tmp_path / "CMakeLists.txt").write_text(
+        f"""cmake_minimum_required(VERSION 3.16)
+project(OpbaseRetry NONE)
+list(PREPEND CMAKE_MODULE_PATH "{CMAKE_ROOT.as_posix()}/modules")
+set(CMAKE_FIND_USE_CMAKE_SYSTEM_PATH FALSE)
+set(CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH FALSE)
+set(CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH FALSE)
+set(TOP_DIR "${{CMAKE_CURRENT_SOURCE_DIR}}")
+set(ASCEND_DIR "${{TOP_DIR}}/toolkit")
+set(SYSTEM_PREFIX host)
+set(OPBASE_LIB_DIR "${{TOP_DIR}}/libops_base.so")
+file(TOUCH "${{OPBASE_LIB_DIR}}")
+set(PRODUCT_SIDE device)
+list(PREPEND CMAKE_MODULE_PATH "${{TOP_DIR}}")
+file(WRITE "${{TOP_DIR}}/Findaicpu_context.cmake" "set(AICPU_LOOKUP TRUE)")
+find_package(opbase QUIET MODULE)
+if(NOT AICPU_LOOKUP)
+    message(FATAL_ERROR "Missing opbase headers must not skip the device dependency")
+endif()
+if(opbase_FOUND OR TARGET ops_base OR TARGET opsbase OR TARGET opbase_headers)
+    message(FATAL_ERROR "Missing headers must not create opbase targets")
+endif()
+set(inc "${{TOP_DIR}}/ops-base/pkg_inc")
+file(MAKE_DIRECTORY "${{inc}}/op_common/op_host/util")
+file(TOUCH "${{inc}}/op_common/op_host/util/opbase_export.h")
+find_package(opbase REQUIRED MODULE)
+if(NOT TARGET ops_base OR NOT TARGET opsbase OR NOT TARGET opbase_headers)
+    message(FATAL_ERROR "Expected opbase targets after installing headers")
+endif()
+""",
+        encoding="utf-8",
+    )
+    result = configure(tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
