@@ -10,6 +10,8 @@
 
 # CANN cmake 文档
 
+简体中文 | [English](./README_en.md)
+
 本仓库有两大用途：
 
 1. **为 CANN 子包提供公共编译能力** — 子包通过 `fetch_cann_cmake.cmake` 引入框架，调用公共 API 完成编译、打包、安装。

@@ -1,5 +1,7 @@
 # cmake
 
+简体中文 | [English](./README_en.md)
+
 ## 🔥 Latest News
 
 - [2026/3] cmake项目首次上线。

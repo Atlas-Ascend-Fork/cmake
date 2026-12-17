@@ -30,10 +30,10 @@
 | **注意** / **提示** | 重要提醒，建议先阅读再操作 |
 
 > **不复述内容**：环境准备、仓库布局、`build.sh` 完整参数表、superbuild 设计原理、依赖解析、host/device 编译流程、关键变量、新增包步骤等，已在仓库文档中详述，请直接参阅：
-> - 构建用法与参数：[`docs/superbuild/getting-started.md`](https://gitcode.com/cann/cmake/blob/master/docs/superbuild/getting-started.md)
-> - 构建机制与流程：[`docs/superbuild/internals.md`](https://gitcode.com/cann/cmake/blob/master/docs/superbuild/internals.md)
+> - 构建用法与参数：[`docs/superbuild/getting-started.md`](../superbuild/getting-started.md)
+> - 构建机制与流程：[`docs/superbuild/internals.md`](../superbuild/internals.md)
 > - 环境要求：[`docs/requirements.md`](../requirements.md)
-> - 安装权限规范：[`docs/install/permissions.md`](https://gitcode.com/cann/cmake/blob/master/docs/install/permissions.md)
+> - 安装权限规范：[`docs/install/permissions.md`](../install/permissions.md)
 
 ## 适用范围
 
@@ -100,7 +100,7 @@ CANN 是面向昇腾 AI 处理器的计算架构生态，由多个独立组件�
 ### 1.2 前置条件
 
 打包前请先完成构建环境准备：仓库布局与 CANN 工具包详见
-[`docs/superbuild/getting-started.md`](https://gitcode.com/cann/cmake/blob/master/docs/superbuild/getting-started.md) 的"环境准备"章节；CMake、GCC、Python 等工具的版本要求详见
+[`docs/superbuild/getting-started.md`](../superbuild/getting-started.md) 的"环境准备"章节；CMake、GCC、Python 等工具的版本要求详见
 [`docs/requirements.md`](../requirements.md)。
 
 与打包/安装直接相关的三点：
