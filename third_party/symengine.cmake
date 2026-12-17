@@ -55,10 +55,18 @@ else()
     endif()
     set(SYMENGINE_CXXFLAGS "-fPIC -D_GLIBCXX_USE_CXX11_ABI=${CANN_CXX11_ABI} -std=c++17")
     include(ExternalProject)
+    if(CMAKE_GENERATOR MATCHES "Makefiles")
+        set(SYMENGINE_EP_BUILD_CMD $(MAKE))
+        set(SYMENGINE_EP_INSTALL_CMD $(MAKE) install)
+    else()
+        set(SYMENGINE_EP_BUILD_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG>)
+        set(SYMENGINE_EP_INSTALL_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG> --target install)
+    endif()
     ExternalProject_Add(symengine_build
         SOURCE_DIR ${CANN_3RD_LIB_PATH}/symengine
         ${SYMENGINE_EXTRA_ARGS}
         CONFIGURE_COMMAND ${CMAKE_COMMAND}
+            -G ${CMAKE_GENERATOR}
             -DCMAKE_VERBOSE_MAKEFILE=ON
             -DINTEGER_CLASS:STRING=boostmp
             -DBUILD_SHARED_LIBS:BOOL=OFF
@@ -75,8 +83,8 @@ else()
             -DCMAKE_INSTALL_PREFIX=${SYMENGINE_INSTALL_DIR}
             -DCMAKE_PREFIX_PATH=${CANN_3RD_LIB_PATH}/lib_cache/boost
             <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE)
-        INSTALL_COMMAND $(MAKE) install
+        BUILD_COMMAND ${SYMENGINE_EP_BUILD_CMD}
+        INSTALL_COMMAND ${SYMENGINE_EP_INSTALL_CMD}
         EXCLUDE_FROM_ALL TRUE
     )
     include(${CMAKE_CURRENT_LIST_DIR}/boost.cmake)

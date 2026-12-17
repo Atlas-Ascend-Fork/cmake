@@ -78,6 +78,13 @@ else()
     set (gtest_CFLAGS   "-O2 -D_FORTIFY_SOURCE=2 -fPIC -fstack-protector-all -Wl,-z,relro,-z,now,-z,noexecstack")
 
     include(ExternalProject)
+    if(CMAKE_GENERATOR MATCHES "Makefiles")
+        set(GTEST_SHARED_EP_BUILD_CMD $(MAKE))
+        set(GTEST_SHARED_EP_INSTALL_CMD $(MAKE) install)
+    else()
+        set(GTEST_SHARED_EP_BUILD_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG>)
+        set(GTEST_SHARED_EP_INSTALL_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG> --target install)
+    endif()
     ExternalProject_Add(gtest_shared_build
         URL ${REQ_URL}
         URL_HASH SHA256=8ad598c73ad796e0d8280b082cebd82a630d73e73cd3c70057938a6501bba5d7
@@ -85,6 +92,7 @@ else()
         DOWNLOAD_DIR ${CANN_3RD_LIB_PATH}/pkg
         SOURCE_DIR ${GTEST_INSTALL_PATH}
         CONFIGURE_COMMAND ${CMAKE_COMMAND}
+        -G ${CMAKE_GENERATOR}
         -DCMAKE_CXX_FLAGS=${gtest_CXXFLAGS}
         -DCMAKE_C_FLAGS=${gtest_CFLAGS}
         -DCMAKE_INSTALL_PREFIX=${GTEST_INSTALL_PATH}
@@ -93,8 +101,8 @@ else()
         -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
         -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
         <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE)
-        INSTALL_COMMAND $(MAKE) install
+        BUILD_COMMAND ${GTEST_SHARED_EP_BUILD_CMD}
+        INSTALL_COMMAND ${GTEST_SHARED_EP_INSTALL_CMD}
         EXCLUDE_FROM_ALL TRUE
         )
     set(GTEST_INCLUDE ${GTEST_INSTALL_PATH}/include)

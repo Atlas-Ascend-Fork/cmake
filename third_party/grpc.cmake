@@ -157,6 +157,14 @@ else()
             list(APPEND GRPC_TOOLCHAIN_ARGS -DTOOLCHAIN_DIR=${TOOLCHAIN_DIR})
         endif()
     endif()
+
+    if(CMAKE_GENERATOR MATCHES "Makefiles")
+        set(GRPC_EP_BUILD_CMD $(MAKE))
+        set(GRPC_EP_INSTALL_CMD $(MAKE) install)
+    else()
+        set(GRPC_EP_BUILD_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG>)
+        set(GRPC_EP_INSTALL_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG> --target install)
+    endif()
     ExternalProject_Add(grpc_build
         URL ${REQ_URL}
         URL_HASH SHA256=437068b8b777d3b339da94d3498f1dc20642ac9bfa76db43abdd522186b1542b
@@ -165,6 +173,7 @@ else()
         PATCH_COMMAND ${CMAKE_COMMAND} -E make_directory <SOURCE_DIR>/third_party/opencensus-proto/src
             COMMAND patch --forward --batch --quiet -r - -p1 < ${CMAKE_CURRENT_LIST_DIR}/patch/grpc-fix-compile-bug-in-device.patch
         CONFIGURE_COMMAND ${CMAKE_COMMAND}
+            -G ${CMAKE_GENERATOR}
             # zlib
             -DgRPC_ZLIB_PROVIDER=module
             -DZLIB_ROOT_DIR=${ZLIB_SRC_DIR}
@@ -202,8 +211,8 @@ else()
             -DgRPC_BUILD_GRPC_CPP_PLUGIN=OFF
             -DCMAKE_INSTALL_PREFIX=${GRPC_INSTALL_PATH}
             <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE)
-        INSTALL_COMMAND $(MAKE) install && ${CMAKE_COMMAND} -E touch ${GRPC_INSTALL_PATH}/lib/cmake/grpc/gRPCPluginTargets.cmake
+        BUILD_COMMAND ${GRPC_EP_BUILD_CMD}
+        INSTALL_COMMAND ${GRPC_EP_INSTALL_CMD} && ${CMAKE_COMMAND} -E touch ${GRPC_INSTALL_PATH}/lib/cmake/grpc/gRPCPluginTargets.cmake
         EXCLUDE_FROM_ALL TRUE
     )
     add_dependencies(grpc_build openssl_project re2_build zlib_src cares_build abseil_build protobuf_src)
@@ -239,6 +248,11 @@ else()
 
     set(GRPC_CXX_FLAGS "-Wl,-z,relro,-z,now,-z,noexecstack -D_FORTIFY_SOURCE=2 -O2 -fstack-protector-all -s -D_GLIBCXX_USE_CXX11_ABI=${CANN_CXX11_ABI}")
 
+    if(CMAKE_GENERATOR MATCHES "Makefiles")
+        set(PROTOC_GRPC_EP_BUILD_CMD $(MAKE) protoc grpc_cpp_plugin)
+    else()
+        set(PROTOC_GRPC_EP_BUILD_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG> --target protoc grpc_cpp_plugin)
+    endif()
     ExternalProject_Add(protoc_grpc_build
         URL ${REQ_URL}
         URL_HASH SHA256=437068b8b777d3b339da94d3498f1dc20642ac9bfa76db43abdd522186b1542b
@@ -247,6 +261,7 @@ else()
         PATCH_COMMAND ${CMAKE_COMMAND} -E make_directory <SOURCE_DIR>/third_party/opencensus-proto/src
             COMMAND patch --forward --batch --quiet -r - -p1 < ${CMAKE_CURRENT_LIST_DIR}/patch/grpc-fix-compile-bug-in-device.patch
         CONFIGURE_COMMAND ${CMAKE_COMMAND}
+            -G ${CMAKE_GENERATOR}
             # zlib
             -DgRPC_ZLIB_PROVIDER=none
             # cares
@@ -275,7 +290,7 @@ else()
             -DgRPC_BUILD_CSHARP_EXT=OFF
             -DCMAKE_INSTALL_PREFIX=${PROTOC_GRPC_INSTALL_PATH}
             <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE) protoc grpc_cpp_plugin
+        BUILD_COMMAND ${PROTOC_GRPC_EP_BUILD_CMD}
         INSTALL_COMMAND ${CMAKE_COMMAND} -E make_directory ${PROTOC_GRPC_INSTALL_PATH} && ${CMAKE_COMMAND} -E copy <BINARY_DIR>/grpc_cpp_plugin ${PROTOC_GRPC_INSTALL_PATH}
         EXCLUDE_FROM_ALL TRUE
     )

@@ -97,6 +97,13 @@ else()
     set(GTEST_CFLAGS "-O2 -D_FORTIFY_SOURCE=2 -fPIC -fstack-protector-all -Wl,-z,relro,-z,now,-z,noexecstack")
 
     include(ExternalProject)
+    if(CMAKE_GENERATOR MATCHES "Makefiles")
+        set(GTEST_EP_BUILD_CMD $(MAKE))
+        set(GTEST_EP_INSTALL_CMD $(MAKE) install)
+    else()
+        set(GTEST_EP_BUILD_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG>)
+        set(GTEST_EP_INSTALL_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG> --target install)
+    endif()
     # adaptive the gtest upgrade scenario, reset the installation path.
     ExternalProject_Add(third_party_gtest
         URL ${GTEST_PROJECT_URL}
@@ -104,6 +111,7 @@ else()
         TIMEOUT 300
         DOWNLOAD_DIR ${GTEST_DOWNLOAD_PATH}
         CONFIGURE_COMMAND ${CMAKE_COMMAND}
+            -G ${CMAKE_GENERATOR}
             -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
             -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
             -DCMAKE_CXX_FLAGS=${GTEST_CXXFLAGS}
@@ -113,8 +121,8 @@ else()
             -DBUILD_TESTING=OFF
             -DBUILD_SHARED_LIBS=OFF
             <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE)
-        INSTALL_COMMAND $(MAKE) install
+        BUILD_COMMAND ${GTEST_EP_BUILD_CMD}
+        INSTALL_COMMAND ${GTEST_EP_INSTALL_CMD}
         EXCLUDE_FROM_ALL TRUE
     )
 endif()

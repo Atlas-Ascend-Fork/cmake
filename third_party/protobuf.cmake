@@ -176,6 +176,13 @@ if(ASCEND_PROTOBUF_SHARED_INCLUDE AND ASCEND_PROTOBUF_SHARED_LIB)
     set(_ASCEND_PROTOBUF_SHARED_INCLUDE ${ASCEND_PROTOBUF_SHARED_INCLUDE})
 else()
     message(STATUS "[ThirdParty][protobuf] protobuf_shared build.")
+    if(CMAKE_GENERATOR MATCHES "Makefiles")
+        set(PROTOBUF_SHARED_EP_BUILD_CMD $(MAKE))
+        set(PROTOBUF_SHARED_EP_INSTALL_CMD $(MAKE) install)
+    else()
+        set(PROTOBUF_SHARED_EP_BUILD_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG>)
+        set(PROTOBUF_SHARED_EP_INSTALL_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG> --target install)
+    endif()
     ExternalProject_Add(protobuf_shared_build
         DEPENDS protobuf_src
         SOURCE_DIR ${PROTOBUF_SRC_DIR}
@@ -199,8 +206,8 @@ else()
             -Dprotobuf_BUILD_PROTOC_BINARIES=OFF
             -DABSL_ROOT_DIR=${ABS_INSTALL_DIR}
             <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE)
-        INSTALL_COMMAND $(MAKE) install
+        BUILD_COMMAND ${PROTOBUF_SHARED_EP_BUILD_CMD}
+        INSTALL_COMMAND ${PROTOBUF_SHARED_EP_INSTALL_CMD}
         EXCLUDE_FROM_ALL TRUE
     )
     set(_ASCEND_PROTOBUF_SHARED_INCLUDE ${PROTOBUF_SHARED_PKG_DIR}/include)
@@ -226,12 +233,18 @@ if(PROTOC_PROGRAM)
     set_target_properties(host_protoc PROPERTIES IMPORTED_LOCATION ${PROTOC_PROGRAM})
 else()
     message(STATUS "[ThirdParty][protobuf] protoc build.")
+    if(CMAKE_GENERATOR MATCHES "Makefiles")
+        set(PROTOBUF_HOST_EP_BUILD_CMD $(MAKE))
+    else()
+        set(PROTOBUF_HOST_EP_BUILD_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG>)
+    endif()
     ExternalProject_Add(protobuf_host_build
         DEPENDS protobuf_src
         SOURCE_DIR ${PROTOBUF_SRC_DIR}
         DOWNLOAD_COMMAND ""
         UPDATE_COMMAND ""
         CONFIGURE_COMMAND ${CMAKE_COMMAND}
+            -G ${CMAKE_GENERATOR}
             -DCMAKE_CXX_STANDARD=14
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5
             -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
@@ -241,7 +254,7 @@ else()
             -Dprotobuf_WITH_ZLIB=OFF
             -DABSL_ROOT_DIR=${ABS_INSTALL_DIR}
             <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE)
+        BUILD_COMMAND ${PROTOBUF_HOST_EP_BUILD_CMD}
         INSTALL_COMMAND ${CMAKE_COMMAND} -E make_directory ${PROTOBUF_HOST_PROTOC_DIR}
             COMMAND cp <BINARY_DIR>/protoc ${PROTOBUF_HOST_PROTOC_DIR}/protoc
         EXCLUDE_FROM_ALL TRUE
@@ -267,6 +280,13 @@ if(ASCEND_PROTOBUF_STATIC_INCLUDE AND ASCEND_PROTOBUF_STATIC_LIB)
     set(PROTOBUF_STATIC_FINAL_PATH ${ASCEND_PROTOBUF_STATIC_LIB})
 else()
     message(STATUS "[ThirdParty][protobuf] protobuf_static build.")
+    if(CMAKE_GENERATOR MATCHES "Makefiles")
+        set(PROTOBUF_STATIC_EP_BUILD_CMD $(MAKE))
+        set(PROTOBUF_STATIC_EP_INSTALL_CMD $(MAKE) install)
+    else()
+        set(PROTOBUF_STATIC_EP_BUILD_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG>)
+        set(PROTOBUF_STATIC_EP_INSTALL_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG> --target install)
+    endif()
     ExternalProject_Add(protobuf_static_build
         DEPENDS protobuf_src
         SOURCE_DIR ${PROTOBUF_SRC_DIR}
@@ -291,8 +311,8 @@ else()
             -DABSL_COMPILE_OBJ=TRUE
             -DABSL_ROOT_DIR=${ABS_INSTALL_DIR}
             <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE)
-        INSTALL_COMMAND $(MAKE) install
+        BUILD_COMMAND ${PROTOBUF_STATIC_EP_BUILD_CMD}
+        INSTALL_COMMAND ${PROTOBUF_STATIC_EP_INSTALL_CMD}
         EXCLUDE_FROM_ALL TRUE
     )
     set(_ASCEND_PROTOBUF_STATIC_INCLUDE ${PROTOBUF_STATIC_PKG_DIR}/include)
@@ -320,6 +340,13 @@ if(HOST_PROTOBUF_STATIC_INCLUDE AND HOST_PROTOBUF_STATIC_LIB)
     set(PROTOBUF_HOST_STATIC_FINAL_PATH ${HOST_PROTOBUF_STATIC_LIB})
 else()
     message(STATUS "[ThirdParty][protobuf] protobuf_host_static build.")
+    if(CMAKE_GENERATOR MATCHES "Makefiles")
+        set(PROTOBUF_HOST_STATIC_EP_BUILD_CMD $(MAKE))
+        set(PROTOBUF_HOST_STATIC_EP_INSTALL_CMD $(MAKE) install)
+    else()
+        set(PROTOBUF_HOST_STATIC_EP_BUILD_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG>)
+        set(PROTOBUF_HOST_STATIC_EP_INSTALL_CMD ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG> --target install)
+    endif()
     ExternalProject_Add(protobuf_host_static_build
         DEPENDS protobuf_src
         SOURCE_DIR ${PROTOBUF_SRC_DIR}
@@ -343,8 +370,8 @@ else()
             -DABSL_COMPILE_OBJ=TRUE
             -DABSL_ROOT_DIR=${ABS_INSTALL_DIR}
             <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE)
-        INSTALL_COMMAND $(MAKE) install
+        BUILD_COMMAND ${PROTOBUF_HOST_STATIC_EP_BUILD_CMD}
+        INSTALL_COMMAND ${PROTOBUF_HOST_STATIC_EP_INSTALL_CMD}
         EXCLUDE_FROM_ALL TRUE
     )
 
