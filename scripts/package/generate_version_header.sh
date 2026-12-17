@@ -32,18 +32,28 @@ parse_version() {
 calc_pre_release_expr() {
     local _outvar="$1"
     local _pre_release="$2"
-    local _pre_type_weight _num_value
+    local _pre_type_weight _pre_release_digits _num_value
 
-    _pre_type_weight=400
-    if [[ "$_pre_release" == rc* ]]; then
+    case "$_pre_release" in
+    rc*)
         _pre_type_weight=100
-    elif [[ "$_pre_release" == beta* ]]; then
+        ;;
+    beta*)
         _pre_type_weight=200
-    elif [[ "$_pre_release" == alpha* ]]; then
+        ;;
+    alpha*)
         _pre_type_weight=300
+        ;;
+    *)
+        _pre_type_weight=400
+        ;;
+    esac
+    _pre_release_digits="$(sed 's/[^0-9]//g' <<< "$_pre_release")"
+    if [[ -z "$_pre_release_digits" ]]; then
+        echo "Error: pre-release requires a sequence number: ${_pre_release}" >&2
+        return 1
     fi
-    # 移除pre_release中非数字字符，转为10进制数，防止以0开头被识别为8进制数
-    _num_value="$(( "10#$(sed 's/[^0-9]//g' <<< "$_pre_release")" ))"
+    _num_value="$(( 10#${_pre_release_digits} ))"
     read -r "$_outvar" <<< "- ${_pre_type_weight} + ${_num_value}"
 }
 
@@ -72,7 +82,7 @@ gen_version_header() {
         return 1
     fi
 
-    package_name="$(tr "-" "_" <<< ${package_name^^})"
+    package_name="$(tr "-" "_" <<< "${package_name^^}")"
     version="${version%%+*}"
 
     parse_version "release_part" "pre_release" "$version"
