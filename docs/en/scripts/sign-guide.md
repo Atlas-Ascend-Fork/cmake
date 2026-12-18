@@ -12,7 +12,7 @@
 
 > Script location: `scripts/sign/` (`add_header_sign.py`, `community_sign_build.py`) and `scripts/signtool/` (`esbc_header/`, `image_pack/`, `image_extract/`)
 
-Creates CMS signatures for CANN image files and attaches ESBC headers. For implementation notes and internal mechanisms, see [sign-internals.md](sign-internals_en.md).
+Creates CMS signatures for CANN image files and attaches ESBC headers. For implementation notes and internal mechanisms, see [sign-internals.md](sign-internals.md).
 
 ## Features
 
@@ -26,7 +26,7 @@ Creates CMS signatures for CANN image files and attaches ESBC headers. For imple
 
 ## Prerequisites
 
-- Python (for version requirements, see [Environment Requirements](../requirements_en.md))
+- Python (for version requirements, see [Environment Requirements](../requirements.md))
 - OpenSSL (CRL format conversion)
 - curl (CRL download; required only in signing mode)
 - signatrust_client (CMS signing; required only in signing mode)
@@ -68,7 +68,7 @@ bash build.sh --pkgs=npu-runtime --enable-sign
 bash build.sh --pkgs=npu-runtime --enable-sign --sign-script /path/to/custom_sign.py
 ```
 
-For the complete parameter descriptions of `add_cann_sign_file`, see [public-api.md](../framework/public-api_en.md#signing).
+For the complete parameter descriptions of `add_cann_sign_file`, see [public-api.md](../framework/public-api.md#signing).
 
 **CMake layer behavior**: `add_cann_sign_file` creates an `add_custom_command` that first copies `INPUT` to `${CMAKE_CURRENT_BINARY_DIR}/signatures_${safe_input_name}/` (a separate directory per target) and then runs the signing command. The path of the generated signature file is returned through `RESULT_VAR` and can be used later for installation or packaging.
 
@@ -308,7 +308,7 @@ When invoked through `build.sh`, `ENABLE_SIGN=OFF` corresponds to `sign_flag=fal
 
 **CRL recommendation**: setting the `CRL_FILE_PATH` environment variable to a local CRL avoids repeated downloads per target (a CRL is only a few KB, so the overhead of repeated downloads when unset is negligible).
 
-**Isolation principle**: see [sign-internals.md](sign-internals_en.md) §7 Parallel Signing Design.
+**Isolation principle**: see [sign-internals.md](sign-internals.md) §7 Parallel Signing Design.
 
 ## Tests
 

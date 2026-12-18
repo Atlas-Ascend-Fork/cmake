@@ -114,7 +114,7 @@ get_pkg_dependencies("npu-runtime")
   → *Stores the result in CANN_DEPEND_PACKAGES*
 ```
 
-For the detailed resolution process and examples, refer to [superbuild/internals.md](superbuild/internals_en.md).
+For the detailed resolution process and examples, refer to [superbuild/internals.md](superbuild/internals.md).
 
 ### Public APIs
 

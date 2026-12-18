@@ -29,7 +29,7 @@ body:
       label: 文档路径或链接
       description: 文档所在仓库及路径，或文档站点链接；可同时提交多个文档，每行一个
       placeholder: |
-        https://gitcode.com/cann/cmake/blob/master/docs/xxx.md
+        https://gitcode.com/cann/cmake/blob/master/docs/zh/xxx.md
         https://www.hiascend.com/document/detail/zh/canncommercial/xxx
     validations:
       required: true

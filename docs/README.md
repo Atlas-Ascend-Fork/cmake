@@ -21,35 +21,35 @@
 
 ### 子包接入与独立构建
 
-→ [framework/getting-started.md](framework/getting-started.md)：接入框架、独立构建子包
+→ [zh/framework/getting-started.md](zh/framework/getting-started.md)：接入框架、独立构建子包
 
-→ [framework/public-api.md](framework/public-api.md)：公共 API 参考
+→ [zh/framework/public-api.md](zh/framework/public-api.md)：公共 API 参考
 
 ### 多仓联合编译
 
-→ [superbuild/getting-started.md](superbuild/getting-started.md)：superbuild 构建用法
+→ [zh/superbuild/getting-started.md](zh/superbuild/getting-started.md)：superbuild 构建用法
 
-→ [superbuild/internals.md](superbuild/internals.md)：superbuild 构建机制与工作流程
+→ [zh/superbuild/internals.md](zh/superbuild/internals.md)：superbuild 构建机制与工作流程
 
 ### 环境要求
 
-→ [requirements.md](requirements.md)：CMake、Python、Shell 等工具的最低版本与运行环境要求
+→ [zh/requirements.md](zh/requirements.md)：CMake、Python、Shell 等工具的最低版本与运行环境要求
 
 ### 整体架构
 
-→ [architecture.md](architecture.md)：模块分层、两种集成模式、host/device 双构建
+→ [zh/architecture.md](zh/architecture.md)：模块分层、两种集成模式、host/device 双构建
 
 ### 安装权限
 
-→ [install/permissions.md](install/permissions.md)：CANN 安装权限规范（安装场景、权限位对照、最小权限原则）
+→ [zh/install/permissions.md](zh/install/permissions.md)：CANN 安装权限规范（安装场景、权限位对照、最小权限原则）
 
 ### 辅助工具
 
-→ [scripts/build-analysis.md](scripts/build-analysis.md)：IWYU 头文件依赖分析
+→ [zh/scripts/build-analysis.md](zh/scripts/build-analysis.md)：IWYU 头文件依赖分析
 
-→ [scripts/sign-guide.md](scripts/sign-guide.md)：代码签名使用指南
+→ [zh/scripts/sign-guide.md](zh/scripts/sign-guide.md)：代码签名使用指南
 
-→ [scripts/sign-internals.md](scripts/sign-internals.md)：代码签名实现说明
+→ [zh/scripts/sign-internals.md](zh/scripts/sign-internals.md)：代码签名实现说明
 
 ## 开发本仓库
 

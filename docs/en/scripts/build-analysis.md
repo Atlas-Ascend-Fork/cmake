@@ -38,7 +38,7 @@ This way, when `iwyu_tool.py` is run from the component repository, the parser c
 
 ## Prerequisites
 
-- Python (for version requirements, see [Environment Requirements](../requirements_en.md))
+- Python (for version requirements, see [Environment Requirements](../requirements.md))
 - The IWYU tool installed and configured
 
 To install IWYU:

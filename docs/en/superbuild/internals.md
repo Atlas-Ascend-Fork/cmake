@@ -10,7 +10,7 @@
 
 # superbuild Build Mechanisms
 
-This document describes the design principles and workflow of the superbuild project. For the user guide, see [getting-started.md](getting-started_en.md).
+This document describes the design principles and workflow of the superbuild project. For the user guide, see [getting-started.md](getting-started.md).
 
 ## 1. Design Principles
 

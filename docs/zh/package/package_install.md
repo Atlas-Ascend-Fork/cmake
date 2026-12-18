@@ -30,10 +30,10 @@
 | **注意** / **提示** | 重要提醒，建议先阅读再操作 |
 
 > **不复述内容**：环境准备、仓库布局、`build.sh` 完整参数表、superbuild 设计原理、依赖解析、host/device 编译流程、关键变量、新增包步骤等，已在仓库文档中详述，请直接参阅：
-> - 构建用法与参数：[`docs/superbuild/getting-started.md`](../superbuild/getting-started.md)
-> - 构建机制与流程：[`docs/superbuild/internals.md`](../superbuild/internals.md)
-> - 环境要求：[`docs/requirements.md`](../requirements.md)
-> - 安装权限规范：[`docs/install/permissions.md`](../install/permissions.md)
+> - 构建用法与参数：[`docs/zh/superbuild/getting-started.md`](../superbuild/getting-started.md)
+> - 构建机制与流程：[`docs/zh/superbuild/internals.md`](../superbuild/internals.md)
+> - 环境要求：[`docs/zh/requirements.md`](../requirements.md)
+> - 安装权限规范：[`docs/zh/install/permissions.md`](../install/permissions.md)
 
 ## 适用范围
 
@@ -100,8 +100,8 @@ CANN 是面向昇腾 AI 处理器的计算架构生态，由多个独立组件�
 ### 1.2 前置条件
 
 打包前请先完成构建环境准备：仓库布局与 CANN 工具包详见
-[`docs/superbuild/getting-started.md`](../superbuild/getting-started.md) 的"环境准备"章节；CMake、GCC、Python 等工具的版本要求详见
-[`docs/requirements.md`](../requirements.md)。
+[`docs/zh/superbuild/getting-started.md`](../superbuild/getting-started.md) 的"环境准备"章节；CMake、GCC、Python 等工具的版本要求详见
+[`docs/zh/requirements.md`](../requirements.md)。
 
 与打包/安装直接相关的三点：
 
@@ -388,7 +388,7 @@ sudo apt remove cann-runtime
 
 ## 五、安装权限规范
 
-安装权限遵循最小权限原则（详见 `docs/install/permissions.md`），由 `set_install_permissions()` 统一设置（`install_common_parser.sh:1127-1169`）。
+安装权限遵循最小权限原则（详见 `docs/zh/install/permissions.md`），由 `set_install_permissions()` 统一设置（`install_common_parser.sh:1127-1169`）。
 
 **三种安装场景**：
 
@@ -617,10 +617,10 @@ A：检查 `<安装根路径>/latest/version.cfg`，确认版本记录是否正�
 
 **参考文档**
 
-- 联合编译使用指南：`docs/superbuild/getting-started.md`
-- superbuild 构建机制：`docs/superbuild/internals.md`
-- 安装权限规范：`docs/install/permissions.md`
-- 整体架构：`docs/architecture.md`
+- 联合编译使用指南：`docs/zh/superbuild/getting-started.md`
+- superbuild 构建机制：`docs/zh/superbuild/internals.md`
+- 安装权限规范：`docs/zh/install/permissions.md`
+- 整体架构：`docs/zh/architecture.md`
 - 仓库 README：`README.md`
 
 **反馈与贡献**

@@ -44,7 +44,7 @@ If you need only the host-side build (such as `--build_host_only`), the CANN pac
 
 ### 3. Build Tools
 
-For the minimum versions of tools such as CMake, GCC, and Python, and the Shell requirements of `build.sh`, see [Environment Requirements](../requirements_en.md).
+For the minimum versions of tools such as CMake, GCC, and Python, and the Shell requirements of `build.sh`, see [Environment Requirements](../requirements.md).
 
 ## Build Commands
 
@@ -107,7 +107,7 @@ bash build.sh --pkgs=npu-runtime --build_host_only
 
 The `repository_url` / `commit_id` fields of `version.info` are collected automatically by the producer script at build time: by default, `origin` and HEAD are taken from the component repository's git, with URL normalization (conversion to https, credential stripping, and `.git` removal) and `commit_id` lowercasing. For special scenarios (where the information source differs from a normal git repository), a user-defined producer script can be hooked in through `--cmake-extra-args CANN_REPO_INFO_GEN_SCRIPT=/abs/path/producer.py` (use an **absolute path**: relative paths are normalized against `CMAKE_SOURCE_DIR` and are easily confused with the build.sh execution directory); when the component repository's standalone `build.sh` has no pass-through parameters, you can `export CANN_REPO_INFO_GEN_SCRIPT=/abs/path/producer.py` (priority: `-D` > environment variable).
 
-The `release_channel` field of `version.info` identifies the release channel (weekly family/pre-release family/official): development/weekly pipelines must set `CANN_RELEASE_CHANNEL=weekly` (or nightly) explicitly; pre-release and official versions are derived automatically from the `Version` suffix or the default, so the pipelines need no changes; the freshness check of development artifacts depends on this field (see `check_cann_pkg_build_deps` in `docs/framework/public-api.md`).
+The `release_channel` field of `version.info` identifies the release channel (weekly family/pre-release family/official): development/weekly pipelines must set `CANN_RELEASE_CHANNEL=weekly` (or nightly) explicitly; pre-release and official versions are derived automatically from the `Version` suffix or the default, so the pipelines need no changes; the freshness check of development artifacts depends on this field (see `check_cann_pkg_build_deps` in `docs/en/framework/public-api.md`).
 
 ## Build Artifacts
 
@@ -138,7 +138,7 @@ The configure stage:
 - Incorporates all related component repositories through `add_subdirectory`
 - Determines whether device cross-compilation is needed
 
-For the detailed mechanisms, see [internals.md](internals_en.md).
+For the detailed mechanisms, see [internals.md](internals.md).
 
 ## Custom Toolchains
 

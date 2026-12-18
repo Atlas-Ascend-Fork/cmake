@@ -30,6 +30,8 @@ English | [简体中文](./README.md)
 ```
 cmake/
 ├── docs/                           # Detailed technical documentation
+│   ├── zh/                         # Chinese documentation
+│   └── en/                         # English documentation
 ├── scripts/                        # Script directory
 │   ├── package/                    # Packaging scripts
 │   └── install/                    # Installation scripts
@@ -103,10 +105,10 @@ Other CANN components incorporate this repository as follows:
 
 For more information, refer to [docs/README_en.md](./docs/README_en.md):
 
-- **Environment requirements**: [docs/requirements_en.md](./docs/requirements_en.md)
-- **Sub-package integration and standalone build**: [framework/](./docs/framework/)
-- **Joint compilation of multiple repositories**: [superbuild/](./docs/superbuild/)
-- **Overall architecture**: [architecture_en.md](./docs/architecture_en.md)
+- **Environment requirements**: [docs/en/requirements.md](./docs/en/requirements.md)
+- **Sub-package integration and standalone build**: [docs/en/framework/](./docs/en/framework/)
+- **Joint compilation of multiple repositories**: [docs/en/superbuild/](./docs/en/superbuild/)
+- **Overall architecture**: [docs/en/architecture.md](./docs/en/architecture.md)
 
 ## Supported Platforms
 

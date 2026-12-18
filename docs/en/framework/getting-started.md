@@ -74,7 +74,7 @@ Key order: `include` comes before `project()`, and `init_cann_project()` comes a
 
 ### 3. Call Public APIs
 
-After initialization, you can call the public APIs provided by the framework in CMakeLists.txt. See [public-api.md](public-api_en.md).
+After initialization, you can call the public APIs provided by the framework in CMakeLists.txt. See [public-api.md](public-api.md).
 
 ## What init_cann_project() Does
 
@@ -171,6 +171,6 @@ cmake --build build -j8
 
 ## Environment Dependencies
 
-For the minimum version requirements of tools such as CMake, GCC, and Python, see [Environment Requirements](../requirements_en.md).
+For the minimum version requirements of tools such as CMake, GCC, and Python, see [Environment Requirements](../requirements.md).
 
-For joint compilation of multiple repositories, see [superbuild/getting-started.md](../superbuild/getting-started_en.md).
+For joint compilation of multiple repositories, see [superbuild/getting-started.md](../superbuild/getting-started.md).

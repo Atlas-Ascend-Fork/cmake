@@ -12,7 +12,7 @@
 
 > Script location: `scripts/sign/` (`add_header_sign.py`, `community_sign_build.py`) and `scripts/signtool/` (`esbc_header/`, `image_pack/`, `image_extract/`)
 
-This document is for maintainers. It describes the design principles, module responsibilities, data flows, and key design decisions of the signing system. For the user guide, see [sign-guide.md](sign-guide_en.md).
+This document is for maintainers. It describes the design principles, module responsibilities, data flows, and key design decisions of the signing system. For the user guide, see [sign-guide.md](sign-guide.md).
 
 ## 1. Design Goals
 

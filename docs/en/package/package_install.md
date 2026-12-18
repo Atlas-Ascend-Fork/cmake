@@ -30,10 +30,10 @@
 | **Note** / **Tip** | Important reminders; read them before operating |
 
 > **Content not repeated here**: environment preparation, repository layout, the complete `build.sh` parameter table, superbuild design principles, dependency resolution, host/device build flows, key variables, and steps for adding a package are described in detail in the repository documentation. Refer directly to:
-> - Build usage and parameters: [`docs/superbuild/getting-started.md`](../superbuild/getting-started_en.md)
-> - Build mechanisms and flows: [`docs/superbuild/internals.md`](../superbuild/internals_en.md)
-> - Environment requirements: [`docs/requirements.md`](../requirements_en.md)
-> - Installation permission specifications: [`docs/install/permissions.md`](../install/permissions_en.md)
+> - Build usage and parameters: [`docs/en/superbuild/getting-started.md`](../superbuild/getting-started.md)
+> - Build mechanisms and flows: [`docs/en/superbuild/internals.md`](../superbuild/internals.md)
+> - Environment requirements: [`docs/en/requirements.md`](../requirements.md)
+> - Installation permission specifications: [`docs/en/install/permissions.md`](../install/permissions.md)
 
 ## Scope
 
@@ -99,8 +99,8 @@ CANN is a computing architecture ecosystem for Ascend AI processors, consisting 
 
 ### 1.2 Prerequisites
 
-Before packaging, complete the build environment preparation: for repository layout and the CANN package, see the "Environment preparation" section of [`docs/superbuild/getting-started.md`](../superbuild/getting-started_en.md); for version requirements of tools such as CMake, GCC, and Python, see
-[`docs/requirements.md`](../requirements_en.md).
+Before packaging, complete the build environment preparation: for repository layout and the CANN package, see the "Environment preparation" section of [`docs/en/superbuild/getting-started.md`](../superbuild/getting-started.md); for version requirements of tools such as CMake, GCC, and Python, see
+[`docs/en/requirements.md`](../requirements.md).
 
 Three points directly related to packaging/installation:
 
@@ -387,7 +387,7 @@ Uninstallation is driven by `version_uninstall()` (`install_common_parser.sh:153
 
 ## 5. Installation Permission Specifications
 
-Installation permissions follow the principle of least privilege (see `docs/install/permissions.md` for details) and are set uniformly by `set_install_permissions()` (`install_common_parser.sh:1127-1169`).
+Installation permissions follow the principle of least privilege (see `docs/en/install/permissions.md` for details) and are set uniformly by `set_install_permissions()` (`install_common_parser.sh:1127-1169`).
 
 **Three installation scenarios**:
 
@@ -616,10 +616,10 @@ The package name-to-source directory mapping is defined in `superbuild/config.cm
 
 **References**
 
-- Joint compilation user guide: `docs/superbuild/getting-started.md`
-- Superbuild mechanisms: `docs/superbuild/internals.md`
-- Installation permission specifications: `docs/install/permissions.md`
-- Overall architecture: `docs/architecture.md`
+- Joint compilation user guide: `docs/en/superbuild/getting-started.md`
+- Superbuild mechanisms: `docs/en/superbuild/internals.md`
+- Installation permission specifications: `docs/en/install/permissions.md`
+- Overall architecture: `docs/en/architecture.md`
 - Repository README: `README.md`
 
 **Feedback and Contributions**

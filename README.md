@@ -30,6 +30,8 @@
 ```
 cmake/
 ├── docs/                           # 详细技术文档
+│   ├── zh/                         # 中文文档
+│   └── en/                         # 英文文档
 ├── scripts/                        # 脚本目录
 │   ├── package/                    # 打包相关脚本
 │   └── install/                    # 安装相关脚本
@@ -103,10 +105,10 @@ cmake/
 
 更多内容请参阅 [docs/README.md](./docs/README.md)：
 
-- **环境要求**：[docs/requirements.md](./docs/requirements.md)
-- **子包接入与独立构建**：[framework/](./docs/framework/)
-- **多仓联合编译**：[superbuild/](./docs/superbuild/)
-- **整体架构**：[architecture.md](./docs/architecture.md)
+- **环境要求**：[docs/zh/requirements.md](./docs/zh/requirements.md)
+- **子包接入与独立构建**：[docs/zh/framework/](./docs/zh/framework/)
+- **多仓联合编译**：[docs/zh/superbuild/](./docs/zh/superbuild/)
+- **整体架构**：[docs/zh/architecture.md](./docs/zh/architecture.md)
 
 ## 支持平台
 

@@ -21,35 +21,35 @@ This repository has two main uses:
 
 ### Sub-package Integration and Standalone Build
 
-→ [framework/getting-started_en.md](framework/getting-started_en.md): incorporating the framework and building sub-packages standalone
+→ [en/framework/getting-started.md](en/framework/getting-started.md): incorporating the framework and building sub-packages standalone
 
-→ [framework/public-api_en.md](framework/public-api_en.md): common API reference
+→ [en/framework/public-api.md](en/framework/public-api.md): common API reference
 
 ### Joint Compilation of Multiple Repositories
 
-→ [superbuild/getting-started_en.md](superbuild/getting-started_en.md): how to use the superbuild
+→ [en/superbuild/getting-started.md](en/superbuild/getting-started.md): how to use the superbuild
 
-→ [superbuild/internals_en.md](superbuild/internals_en.md): superbuild mechanisms and workflows
+→ [en/superbuild/internals.md](en/superbuild/internals.md): superbuild mechanisms and workflows
 
 ### Environment Requirements
 
-→ [requirements_en.md](requirements_en.md): minimum versions and runtime environment requirements for tools such as CMake, Python, and Shell
+→ [en/requirements.md](en/requirements.md): minimum versions and runtime environment requirements for tools such as CMake, Python, and Shell
 
 ### Overall Architecture
 
-→ [architecture_en.md](architecture_en.md): module layering, two integration modes, and host/device dual builds
+→ [en/architecture.md](en/architecture.md): module layering, two integration modes, and host/device dual builds
 
 ### Installation Permissions
 
-→ [install/permissions_en.md](install/permissions_en.md): CANN installation permission specifications (installation scenarios, permission bit mapping, and the least privilege principle)
+→ [en/install/permissions.md](en/install/permissions.md): CANN installation permission specifications (installation scenarios, permission bit mapping, and the least privilege principle)
 
 ### Auxiliary Tools
 
-→ [scripts/build-analysis_en.md](scripts/build-analysis_en.md): IWYU header dependency analysis
+→ [en/scripts/build-analysis.md](en/scripts/build-analysis.md): IWYU header dependency analysis
 
-→ [scripts/sign-guide_en.md](scripts/sign-guide_en.md): code signing user guide
+→ [en/scripts/sign-guide.md](en/scripts/sign-guide.md): code signing user guide
 
-→ [scripts/sign-internals_en.md](scripts/sign-internals_en.md): code signing implementation notes
+→ [en/scripts/sign-internals.md](en/scripts/sign-internals.md): code signing implementation notes
 
 ## Developing This Repository
 

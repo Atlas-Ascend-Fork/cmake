@@ -13,7 +13,9 @@
 from pathlib import Path
 
 
-GUIDE_PATH = Path(__file__).resolve().parents[3] / "docs" / "scripts" / "sign-guide.md"
+GUIDE_PATH = (
+    Path(__file__).resolve().parents[3] / "docs" / "zh" / "scripts" / "sign-guide.md"
+)
 
 
 def test_header_only_examples_match_sign_flag_behavior():
