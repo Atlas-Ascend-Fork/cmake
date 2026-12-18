@@ -18,10 +18,15 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 
+def strip_prerelease(version: str) -> str:
+    """去掉版本号中 '-' 及其后的预发布后缀。"""
+    return version.split("-", 1)[0]
+
+
 def gen_package_ini_content(version: str) -> str:
     """生成 .ini 文件内容。"""
     lines = []
-    lines.append(f"Version={version}")
+    lines.append(f"Version={strip_prerelease(version)}")
 
     if os.environ.get("tagInfo"):
         tag_info = os.environ.get("tagInfo")

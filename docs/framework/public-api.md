@@ -129,7 +129,7 @@ check_cann_build_tool(protoc HINT "Run: pip install protobuf")
 | `MANIFEST` | manifest 文件名（相对路径） |
 | `TAR_ROOT_DIR` | tar 包内根目录名 |
 | `SIZE_LIMIT` | 大小限制（KB），Release 模式下超出则报错 |
-| `GEN_INI` | 传入该选项时生成 .ini 文件（另需 `CANN_VERSION_CURRENT_PACKAGE` 以解析版本号） |
+| `GEN_INI` | 传入该选项时生成 .ini 文件（另需 `CANN_VERSION_CURRENT_PACKAGE` 以解析版本号；ini 中版本号会截断第一个 `-` 及其后的后缀） |
 
 `FILES` 中的文件会作为归档命令的构建依赖；文件变化时重新生成归档。
 
