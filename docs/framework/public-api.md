@@ -193,6 +193,8 @@ clone_cann_target(ORIGIN ccl_kernel OUTPUT aicpu_custom IGNORE_PROP LINK_LIBRARI
 
 增量构建会跟踪版本头生成脚本的修改，脚本更新后重新生成头文件。
 
+链接 `cann_version_headers` 的目标优先使用本次构建生成的版本头，未生成的头文件仍可从已查找到的 SDK 中获取。
+
 ### `add_cann_version_info_targets([EXTRA_FIELDS <key=value>...])`
 
 为每个已声明的包生成 `version.<pkg>.info` 文件的自定义目标。文件内容依次为
