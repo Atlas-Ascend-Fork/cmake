@@ -908,7 +908,7 @@ do_copy_files() {
     local file_mod="640"
     local exec_mod="750"
 
-    if [ "${install_for_all}" = "y" ]; then
+    if [ "${INSTALL_FOR_ALL}" = "y" ]; then
         file_mod="644"
         exec_mod="755"
     fi
