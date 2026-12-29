@@ -489,17 +489,23 @@ def convert_nested_path_in_filelist(filelist: FileList):
             pre_item = item
 
 
+def _install_path_sort_key(item: FileItem) -> Tuple[str, ...]:
+    """按路径分段排序，避免 '-'、'.' 等字符插在父目录与子路径之间。"""
+    return tuple(os.path.normpath(item.relative_install_path).split(os.sep))
+
+
 # 检查文件列表中的嵌套路径。入参: filelist
 check_nested_path_in_filelist = pipe(
     partial(
         filter, partial(is_specific_operations, operations={"copy", "copy_entity"})
     ),
-    partial(sorted, key=attrgetter("relative_install_path")),
+    partial(sorted, key=_install_path_sort_key),
     pairwise,
     partial(
         map,
         conditional_apply(
-            star_apply(is_nested_file_item), star_apply(found_nested_file_item)
+            star_apply(swap_args(is_nested_file_item)),
+            star_apply(swap_args(found_nested_file_item)),
         ),
     ),
     list,
@@ -514,7 +520,7 @@ transform_nested_path_in_filelist = pipe(
         ),
         pipe(
             partial(filter, partial(is_specific_operations, operations={"copy"})),
-            partial(sorted, key=attrgetter("relative_install_path")),
+            partial(sorted, key=_install_path_sort_key),
             convert_nested_path_in_filelist,
         ),
     ),

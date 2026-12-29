@@ -226,8 +226,9 @@ def test_print_helpers_and_move_safe_and_transform_funcs(tmp_path: Path):
     assert conv[0].operation == "copy"
     assert conv[1].operation == "del"
 
-    # check_nested_path_in_filelist 只做检查和日志打印，不一定抛异常
-    filelist.check_nested_path_in_filelist([fi1, fi2])
+    # check_nested_path_in_filelist 发现嵌套路径时应抛出 FilelistError
+    with pytest.raises(filelist.FilelistError):
+        filelist.check_nested_path_in_filelist([fi1, fi2])
 
     # transform_nested_path_in_filelist 调用通过
     transformed = filelist.transform_nested_path_in_filelist([fi1, fi2])
@@ -250,3 +251,41 @@ def test_print_helpers_and_move_safe_and_transform_funcs(tmp_path: Path):
     identity_func = filelist.get_transform_nested_path_func(False)
     test_list = [fi1, fi2]
     assert identity_func(test_list) is test_list
+
+
+def test_nested_path_checks_handle_copy_entity_and_sibling_prefixes():
+    def make_item(operation, install_path):
+        return filelist.FileItem(
+            module="m",
+            operation=operation,
+            relative_install_path=install_path,
+            relative_path_in_pkg=install_path,
+            is_in_docker=False,
+            permission="0644",
+            owner_group="root:root",
+            install_type="full",
+            softlink="",
+            feature="",
+            is_common_path=False,
+            configurable=False,
+            hash_value="",
+            block="",
+            pkg_inner_softlink="",
+            chip="",
+            is_dir=False,
+        )
+
+    parent_entity = make_item("copy_entity", "dir")
+    sibling = make_item("copy", "dir-extra")
+    child = make_item("copy", "dir/sub/file")
+    with pytest.raises(filelist.FilelistError):
+        filelist.check_nested_path_in_filelist([parent_entity, child])
+    with pytest.raises(filelist.FilelistError):
+        filelist.check_nested_path_in_filelist([parent_entity, sibling, child])
+
+    parent_copy = make_item("copy", "dir")
+    transformed = filelist.transform_nested_path_in_filelist(
+        [parent_copy, sibling, child]
+    )
+    ops = {item.relative_install_path: item.operation for item in transformed}
+    assert ops == {"dir": "copy", "dir-extra": "copy", "dir/sub/file": "del"}
