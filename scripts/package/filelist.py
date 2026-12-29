@@ -15,18 +15,15 @@
 import itertools
 import os
 from enum import IntEnum
-from collections import Counter
 from functools import partial
 from itertools import chain, repeat
-from operator import and_, attrgetter, contains, itemgetter, lt, methodcaller, ne, not_
+from operator import and_, attrgetter, contains, methodcaller, ne, not_
 from typing import Callable, Iterator, List, NamedTuple, Set, Tuple
 
 from utils.pkg_utils import (
     FilelistError,
     GenerateFilelistError,
-    conditional_apply,
     is_subdirectory,
-    pairwise,
     swap_args,
     config_feature_to_string,
 )
@@ -37,7 +34,6 @@ from utils.funcbase import (
     identity,
     invoke,
     pipe,
-    side_effect,
     star_apply,
 )
 from utils.comm_log import CommLog
@@ -290,13 +286,6 @@ def print_missing_dir_set(missing_dir_set: Set[str], in_msg: str = None) -> Set[
     return missing_dir_set
 
 
-def print_unsafe_paths(unsafe_paths: Tuple[str, ...]) -> Tuple[str, ...]:
-    """打印非安全路径。"""
-    for path in unsafe_paths:
-        CommLog.cilog_error(f'unsafe path "{path}" in move scene.')
-    return unsafe_paths
-
-
 # 获取filelist中所有的特性集合
 get_features_in_filelist = pipe(
     partial(map, attrgetter("feature")),
@@ -385,33 +374,12 @@ check_filelist_features = any_(
 )
 
 
-# 检查move是否安全，是否存在同一个源路径被mv多次
-check_move_safe = pipe(
-    partial(
-        filter,
-        partial(is_specific_operations, operations={"copy", "copy_entity", "move"}),
-    ),
-    partial(map, attrgetter("relative_path_in_pkg")),
-    Counter,
-    methodcaller("items"),
-    partial(filter, pipe(itemgetter(1), partial(lt, 1))),
-    partial(map, itemgetter(0)),
-    tuple,
-    print_unsafe_paths,
-)
-
-
-def check_filelist(filelist: FileList, check_features: bool, check_move: bool):
+def check_filelist(filelist: FileList, check_features: bool):
     """检查文件列表是否符合规范。"""
     if check_features:
         check_features_func = check_filelist_features
     else:
         check_features_func = constant(set())
-
-    if check_move:
-        check_move_func = check_move_safe
-    else:
-        check_move_func = constant(tuple())
 
     # 此处使用any_，短路部分报错
     check_func = any_(
@@ -426,7 +394,6 @@ def check_filelist(filelist: FileList, check_features: bool, check_move: bool):
             partial(print_missing_dir_set, in_msg="in run install type"),
         ),
         check_features_func,
-        check_move_func,
     )
     missing = check_func(filelist)
 
@@ -467,11 +434,6 @@ def is_nested_file_item(item: FileItem, base_item: FileItem) -> FileItemRelation
     return FileItemRelation.NESTED
 
 
-def found_nested_file_item(item: FileItem, base_item: FileItem):
-    """发现嵌套元素。"""
-    raise FilelistError(f"found nested paths {item} and {base_item}!")
-
-
 def convert_nested_path_in_filelist(filelist: FileList):
     """filelist中嵌套路径元素转为del。"""
     pre_item = None
@@ -494,24 +456,6 @@ def _install_path_sort_key(item: FileItem) -> Tuple[str, ...]:
     return tuple(os.path.normpath(item.relative_install_path).split(os.sep))
 
 
-# 检查文件列表中的嵌套路径。入参: filelist
-check_nested_path_in_filelist = pipe(
-    partial(
-        filter, partial(is_specific_operations, operations={"copy", "copy_entity"})
-    ),
-    partial(sorted, key=_install_path_sort_key),
-    pairwise,
-    partial(
-        map,
-        conditional_apply(
-            star_apply(swap_args(is_nested_file_item)),
-            star_apply(swap_args(found_nested_file_item)),
-        ),
-    ),
-    list,
-)
-
-
 # 变换文件列表中嵌套路径。入参: filelist
 transform_nested_path_in_filelist = pipe(
     dispatch(
@@ -526,7 +470,6 @@ transform_nested_path_in_filelist = pipe(
     ),
     chain.from_iterable,
     list,
-    side_effect(check_nested_path_in_filelist),
 )
 
 

@@ -55,8 +55,8 @@ class DataSet:
     records_1 = ["share"]
 
 
-def trans_filelist_to_parsed(filelist):
-    return [fileitem._replace(is_dir=False) for fileitem in filelist]
+def trans_filelist_to_parsed(myfilelist):
+    return [fileitem._replace(is_dir=False) for fileitem in myfilelist]
 
 
 def test_parse_filelist_1(tmp_path):
@@ -185,7 +185,7 @@ def test_get_install_path_dirs_and_missing_dir_set_and_check_filelist():
 
     # check_filelist 在有缺失目录时抛异常
     with pytest.raises(filelist.FilelistError):
-        filelist.check_filelist([fi], check_features=False, check_move=False)
+        filelist.check_filelist([fi], check_features=False)
 
 
 def test_print_helpers_and_move_safe_and_transform_funcs(tmp_path: Path):
@@ -200,15 +200,9 @@ def test_print_helpers_and_move_safe_and_transform_funcs(tmp_path: Path):
         rel_pkg="pkg/dir/sub/file",
     )
 
-    # print_missing_dir_set / print_unsafe_paths 主要验证可调用返回值
+    # print_missing_dir_set  主要验证可调用返回值
     mset = {"a", "b"}
     assert filelist.print_missing_dir_set(mset) == mset
-    unsafe = ("x", "y")
-    assert filelist.print_unsafe_paths(unsafe) == unsafe
-
-    # check_move_safe 返回 tuple
-    res = filelist.check_move_safe([fi1, fi2])
-    assert isinstance(res, tuple)
 
     # is_nested_file_item 关系判断
     assert (
@@ -217,18 +211,10 @@ def test_print_helpers_and_move_safe_and_transform_funcs(tmp_path: Path):
     assert filelist.is_nested_file_item(fi1, fi1) == filelist.FileItemRelation.SAME
     assert filelist.is_nested_file_item(fi2, fi1) == filelist.FileItemRelation.NESTED
 
-    # found_nested_file_item 抛异常
-    with pytest.raises(filelist.FilelistError):
-        filelist.found_nested_file_item(fi2, fi1)
-
     # convert_nested_path_in_filelist 将嵌套元素改为 del
     conv = list(filelist.convert_nested_path_in_filelist([fi1, fi2]))
     assert conv[0].operation == "copy"
     assert conv[1].operation == "del"
-
-    # check_nested_path_in_filelist 发现嵌套路径时应抛出 FilelistError
-    with pytest.raises(filelist.FilelistError):
-        filelist.check_nested_path_in_filelist([fi1, fi2])
 
     # transform_nested_path_in_filelist 调用通过
     transformed = filelist.transform_nested_path_in_filelist([fi1, fi2])
@@ -275,13 +261,8 @@ def test_nested_path_checks_handle_copy_entity_and_sibling_prefixes():
             is_dir=False,
         )
 
-    parent_entity = make_item("copy_entity", "dir")
     sibling = make_item("copy", "dir-extra")
     child = make_item("copy", "dir/sub/file")
-    with pytest.raises(filelist.FilelistError):
-        filelist.check_nested_path_in_filelist([parent_entity, child])
-    with pytest.raises(filelist.FilelistError):
-        filelist.check_nested_path_in_filelist([parent_entity, sibling, child])
 
     parent_copy = make_item("copy", "dir")
     transformed = filelist.transform_nested_path_in_filelist(

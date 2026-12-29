@@ -2140,7 +2140,6 @@ def _make_filelist_mock_xml_config():
     """构造 generate_filelist_file_by_xml_config 所需的 mock XmlConfig。"""
     mock_xml_config = mock.MagicMock()
     mock_xml_config.package_attr = {
-        "use_move": False,
         "parallel": False,
         "check_features": False,
         "func_name": "test",

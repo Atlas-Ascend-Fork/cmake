@@ -836,9 +836,8 @@ def generate_filelist_file_by_xml_config(
     source_dir: str,
 ):
     """生成文件列表文件。"""
-    check_move = xml_config.package_attr.get("use_move", False)
     transform_nested_path_func = get_transform_nested_path_func(
-        xml_config.package_attr.get("parallel") or check_move
+        xml_config.package_attr.get("parallel")
     )
     check_features = xml_config.package_attr.get("check_features", False)
 
@@ -872,7 +871,7 @@ def generate_filelist_file_by_xml_config(
     )
     # 先生成再检查，有利于问题定位
     if package_check:
-        check_filelist(file_install_list, check_features, check_move)
+        check_filelist(file_install_list, check_features)
     if xml_config.package_attr.get("copy_all"):
         # 验证dst_path和install_path的一致性
         validate_path_consistency(file_install_list)

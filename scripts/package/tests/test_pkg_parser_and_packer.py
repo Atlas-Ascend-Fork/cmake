@@ -248,7 +248,7 @@ def test_expand_file_info_asterisk_and_expand_file_info(tmp_path: Path):
         return str(dst_dir)
 
     expanded = pkg_parser.expand_file_info(
-        parsed, use_move=False, get_dst_target_func=get_dst_target_func, env=env
+        parsed, get_dst_target_func=get_dst_target_func, env=env
     )
     assert expanded.file_info.get("is_dir") or expanded.expand_infos != []
 
@@ -708,37 +708,6 @@ def test_need_expand_with_entity():
     assert pkg_parser.need_expand(fi, lambda x: "/some/path") is False
 
 
-def test_expand_file_info_with_use_move(tmp_path: Path):
-    """测试use_move分支"""
-    fi = {
-        "dst_path": str(tmp_path),
-        "value": "file.txt",
-        "install_path": "",
-        "configurable": "FALSE",
-        "src_path": str(tmp_path),
-    }
-    parsed = pkg_parser.FileInfoParsedResult(
-        file_info=fi, move_infos=[], dir_infos=[], expand_infos=[]
-    )
-
-    def get_dst_target_func(info):
-        return os.path.join(str(tmp_path), "file.txt")
-
-    env = pkg_parser.ParseEnv(
-        env_dict={},
-        parse_option=None,
-        pkg_config_dir=None,
-        delivery_dir=str(tmp_path),
-        package_attr={},
-    )
-    expanded = pkg_parser.expand_file_info(
-        parsed, use_move=True, get_dst_target_func=get_dst_target_func, env=env
-    )
-    # use_move=True时，如果不需要展开目录，file_info应该被添加到move_infos
-    assert len(expanded.move_infos) == 1
-    assert expanded.move_infos[0]["value"] == "file.txt"
-
-
 def test_expand_dir_with_symlink(tmp_path: Path):
     """测试展开目录时处理软链接"""
     base_dir = tmp_path / "dst"
@@ -1158,7 +1127,7 @@ class TestLoadBlockElement:
             '<root><file_info value="test"/></root>'
         )
 
-        parse_env = _make_parse_env(tmp_path, package_attr={"use_move": False})
+        parse_env = _make_parse_env(tmp_path, package_attr={})
         block_element = pkg_parser.BlockElement(
             name="GoodBlock",
             block_conf_path="module/ascend/GoodBlock.xml",
@@ -1167,9 +1136,7 @@ class TestLoadBlockElement:
             features={"comm"},
             attrs={},
         )
-        result = pkg_parser.load_block_element(
-            parse_env, {"use_move": False}, block_element
-        )
+        result = pkg_parser.load_block_element(parse_env, {}, block_element)
         assert isinstance(result, pkg_parser.LoadedBlockElement)
         assert result.dst_path == "lib"
         assert result.chips == {"ascend910"}

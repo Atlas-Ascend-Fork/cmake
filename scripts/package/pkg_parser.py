@@ -145,7 +145,6 @@ class LoadedBlockElement(NamedTuple):
     """加载后的块配置。"""
 
     root_ele: ET.Element
-    use_move: bool
     dst_path: str
     chips: Set[str]
     features: Set[str]
@@ -251,17 +250,14 @@ def parse_package_info(package_info_ele: Optional[ET.Element]) -> Dict:
     ) -> Iterator[Tuple[str, Union[str, bool]]]:
         # expand_asterisk: 展开配置中星号
         # parallel: 并行复制文件
-        # parallel_limit: 限制并发数
         # package_check: 检查filelist.csv中配置目录是否完整
         # check_features: 检查filelist.csv中所有feature是否符合package_check
         # gen_version_info: 是否生成version.info文件
         bool_attrs = (
             "expand_asterisk",
             "parallel",
-            "parallel_limit",
             "package_check",
             "check_features",
-            "use_move",
             "gen_version_info",
             "copy_all",
         )
@@ -710,6 +706,7 @@ def evaluate_info(
     def eval_value(_key: str, value: str) -> str:
         if value is not None:
             return apply_func(replace_env_func, value)
+        return value
 
     eval_value_func = star_pipe(
         upper_value,
@@ -938,7 +935,6 @@ def deal_with_copy_all(file_info: FileInfo, package_attr: PackageAttr):
 
 def expand_file_info(
     parsed_result: FileInfoParsedResult,
-    use_move: bool,
     get_dst_target_func: Callable[[FileInfo], str],
     env: ParseEnv,
 ) -> FileInfoParsedResult:
@@ -953,11 +949,6 @@ def expand_file_info(
         # 可能的原因是，cp遍历目录的速度较快，并且目录中的文件都比较小。mv依赖shell迭代目录中的所有文件。
         return FileInfoParsedResult(
             merge_dict(file_info, {"is_dir": True}), [], dir_infos, expand_infos
-        )
-
-    if use_move:
-        return FileInfoParsedResult(
-            {}, [file_info], parsed_result.dir_infos, parsed_result.expand_infos
         )
 
     return parsed_result
@@ -995,7 +986,6 @@ def parse_file_element(
             map,
             partial(
                 expand_file_info,
-                use_move=loaded_block.use_move,
                 get_dst_target_func=partial(get_dst_target, env=env),
                 env=env,
             ),
@@ -1185,7 +1175,7 @@ def make_loaded_block_element(
     root_ele: ET.Element, dst_path: str = ""
 ) -> LoadedBlockElement:
     """创建加载后的块配置。"""
-    return LoadedBlockElement(root_ele, False, dst_path, set(), set(), {})
+    return LoadedBlockElement(root_ele, dst_path, set(), set(), {})
 
 
 def parse_block_element(
@@ -1249,7 +1239,6 @@ def load_block_element(
         try:
             return LoadedBlockElement(
                 root_ele=ET.parse(block_xml).getroot(),
-                use_move=package_attr.get("use_move", False),
                 **{
                     name: getattr(block_element, name)
                     for name in BLOCK_ELEMENT_PASS_THROUGH_ARGS
