@@ -87,11 +87,11 @@ The framework distinguishes two usage scenarios through the `TOPLEVEL_PROJECT` v
 | Mode | TOPLEVEL_PROJECT | Trigger | Behavior |
 |------|-----------------|----------|------|
 | Single-repo build | `ON` | In the component repository's `CMakeLists.txt`, `include(fetch_cann_cmake.cmake)` comes before `project()`, and `PROJECT_SOURCE_DIR` is empty | Functions such as packaging, device build, and dependency checks take effect directly |
-| Multi-repo joint build | `OFF` | In `superbuild/CMakeLists.txt`, `project()` comes before `include`, and `PROJECT_SOURCE_DIR` is set | Some functions (packaging, device build, dependency checks) return early and are managed uniformly by the superbuild; `ENABLE_UNIFIED_BUILD` can re-enable them |
+| Multi-repo joint build | `OFF` | In `superbuild/CMakeLists.txt`, `project()` comes before `include`, and `PROJECT_SOURCE_DIR` is set | The superbuild coordinates device builds. Each public API checks its own conditions |
 
 The decision is based on whether `PROJECT_SOURCE_DIR` is set when `include(prepare.cmake)` runs: an empty value means no `project()` call has occurred yet, indicating the single-repo build mode; a set value means `project()` has been called, indicating the multi-repo joint build mode.
 
-`ENABLE_UNIFIED_BUILD` can re-enable some functions in the multi-repo joint build mode (`TOPLEVEL_PROJECT OFF`).
+In a joint build, `ENABLE_UNIFIED_BUILD` enables component packaging configuration and third-party library integration. Dependency lookup has separate conditions. See [Superbuild internals](superbuild/internals.md).
 
 ### host/device Dual Builds
 
@@ -128,7 +128,7 @@ Functions in `function/prepare.cmake` are the framework's public APIs and are ca
 | `set_cann_run_dependencies(pkg dep)` | Declares run dependencies |
 | `set_cann_cpack_config(component)` | Configures CPack packaging parameters |
 | `add_cann_third_party(name)` | Incorporates a third-party library build script |
-| `find_cann_package(name)` | Wrapped find_package, skipped during joint builds |
+| `find_cann_package(name)` | Calls `find_package` in single-repo builds. Joint builds look up binary components and handle search paths for `ASC` and `asc` |
 | `generate_cann_stub_library(name)` | Generates a stub library |
 | `cann_pack_targets_and_files()` | Packs target files and regular files |
 | `gen_cann_version_header(pkg)` | Generates the version header file |

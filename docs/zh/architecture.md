@@ -87,11 +87,11 @@ cmake 仓库是 CANN 生态的公共构建框架，为所有 CANN 组件仓（ru
 | 模式 | TOPLEVEL_PROJECT | 触发条件 | 行为 |
 |------|-----------------|----------|------|
 | 单仓编译 | `ON` | 组件仓 `CMakeLists.txt` 中 `include(fetch_cann_cmake.cmake)` 在 `project()` 之前，`PROJECT_SOURCE_DIR` 为空 | 打包、device 构建、依赖检查等功能直接生效 |
-| 多仓联编 | `OFF` | `superbuild/CMakeLists.txt` 中 `project()` 在 `include` 之前，`PROJECT_SOURCE_DIR` 已设置 | 部分函数（打包、device 构建、依赖检查）早返回，由 superbuild 统一管理；`ENABLE_UNIFIED_BUILD` 可重新启用 |
+| 多仓联编 | `OFF` | `superbuild/CMakeLists.txt` 中 `project()` 在 `include` 之前，`PROJECT_SOURCE_DIR` 已设置 | superbuild 统一管理设备构建。各公共接口按自身条件执行 |
 
 判定依据是 `include(prepare.cmake)` 时 `PROJECT_SOURCE_DIR` 是否已设置：为空说明尚无 `project()` 调用，处于单仓编译模式；已设置说明 `project()` 已调用，处于多仓联编模式。
 
-`ENABLE_UNIFIED_BUILD` 可在多仓联编模式（`TOPLEVEL_PROJECT OFF`）下重新启用部分功能。
+联编时，`ENABLE_UNIFIED_BUILD` 启用组件打包配置和第三方库引入。依赖查找另有条件，见[联编机制](superbuild/internals.md)。
 
 ### host/device 双构建
 
@@ -128,7 +128,7 @@ get_pkg_dependencies("npu-runtime")
 | `set_cann_run_dependencies(pkg dep)` | 声明运行依赖 |
 | `set_cann_cpack_config(component)` | 配置 CPack 打包参数 |
 | `add_cann_third_party(name)` | 引入第三方库构建脚本 |
-| `find_cann_package(name)` | 包装的 find_package，联编时跳过 |
+| `find_cann_package(name)` | 单仓直接调用 `find_package`。联编时查找二进制组件，另有 `ASC` 和 `asc` 的搜索路径处理 |
 | `generate_cann_stub_library(name)` | 生成打桩库 |
 | `cann_pack_targets_and_files()` | 打包目标文件和普通文件 |
 | `gen_cann_version_header(pkg)` | 生成版本号头文件 |

@@ -107,12 +107,12 @@ endif()
 
 | 函数 | `TOPLEVEL_PROJECT OFF` 时行为 | 原因 |
 |------|-------------------------------|------|
-| `set_cann_cpack_config` | 直接返回 | 打包由 superbuild 统一管理 |
+| `set_cann_cpack_config` | 统一构建时仅为目标包配置打包 | 按 `BELONG_TO` 或组件名匹配 `CANN_PACKAGES` |
 | `add_cann_device_project` | 直接返回 | device 构建由 superbuild 的 ExternalProject 统一管理 |
 | `check_cann_pkg_build_deps` | 直接返回 | 依赖检查由 superbuild 统一执行 |
-| `set_cann_subprj_package` | 直接返回 | 子工程打包由 superbuild 统一管理 |
+| `set_cann_subprj_package` | 仅传入 `SUPERBUILD` 时执行 | device 入口用该参数统一生成子包 |
 | `add_cann_third_party` | 仅 `ENABLE_UNIFIED_BUILD` 时执行 | 联编时三方库由 superbuild 统一引入 |
-| `find_cann_package` | 仅二进制组件调用 `find_package`，其余跳过 | 目标已在同一 CMake 上下文中 |
+| `find_cann_package` | 查找二进制组件，并处理 `ASC` 和 `asc` 特例 | 其他组件由源码构建提供目标 |
 | `init_cann_project` | 正常执行 | 幂等保护，多次调用只在首次生效 |
 | `set_cann_package` | 正常执行 | 版本声明在任何模式下都需要 |
 | `set_cann_build_dependencies` | 正常执行 | 依赖声明在任何模式下都需要 |
@@ -120,12 +120,13 @@ endif()
 
 #### `ENABLE_UNIFIED_BUILD`
 
-`ENABLE_UNIFIED_BUILD` 用于在 `TOPLEVEL_PROJECT OFF` 时重新启用部分功能，适用于多仓统一构建场景（如 device 侧构建）。其效果：
+`build.sh` 为联编设置 `ENABLE_UNIFIED_BUILD=TRUE`。该开关启用 `add_cann_third_party()` 和 `set_cann_cpack_config()`。后者先取 `BELONG_TO` 指定的包名，未指定时取组件名，仅在该名称属于 `CANN_PACKAGES` 时继续。
 
-- `set_cann_cpack_config`、`add_cann_third_party`、`find_cann_package` 等函数在 `ENABLE_UNIFIED_BUILD ON` 时恢复执行
-- 但 `set_cann_cpack_config` 会额外检查组件是否在 `CANN_PACKAGES` 列表中，只对目标包生效
+`find_cann_package()` 单独判断是否查找依赖。联编时按以下顺序处理：
 
-简言之：`TOPLEVEL_PROJECT` 表示"当前是否为顶层独立项目"，`ON` 为单仓独立编译，`OFF` 为多仓联编（superbuild 主导）；`ENABLE_UNIFIED_BUILD` 是在多仓联编下"子工程是否参与统一构建"的分开关。
+1. 组件名在 `CANN_BINARY_COMPONENTS` 中，或 `CANN_BINARY_COMPONENTS_ALL` 为真时，直接用原参数调用 `find_package()`。
+2. 其余组件中，名称为 `ASC` 或 `asc` 时，将 `CUSTOM_ASC_CMAKE_PATH` 加入 `PATHS` 后调用 `find_package()`。
+3. 其他情况跳过查找，使用源码联编提供的目标。
 
 #### 其它全局变量
 
@@ -215,7 +216,9 @@ DEVICE_CANN_PACKAGES        = [hcomm]            (其中属于目标包的)
 
 ### 步骤 4：device 构建开关
 
-device 构建需同时满足：`CANN_SUPERBUILD_BUILD_DEVICE` 为真（用户未指定 `--build_host_only`），且 `DEVICE_CANN_PACKAGES` 非空（存在需要 device 编译的包）。`ge-executor`/`ge-compiler` 已在 `calc_device_packages` 中排除，不会误触发 device 构建。当用户直接调用 cmake（未经 `build.sh`）时，`ENABLE_BUILD_DEVICE` 未定义，默认按启用处理。
+1. superbuild 将用户传入的 `ENABLE_BUILD_DEVICE` 保存到 `CANN_SUPERBUILD_BUILD_DEVICE`。未指定时按 `TRUE` 处理，`build.sh --build_host_only` 显式传入 `OFF`。
+2. 在引入组件目录前，superbuild 把子包看到的 `ENABLE_BUILD_DEVICE` 设为 `FALSE`，避免各子包重复启动交叉编译。
+3. 只有 `CANN_SUPERBUILD_BUILD_DEVICE` 为真且 `DEVICE_CANN_PACKAGES` 非空，`SUPERBUILD_ENABLE_DEVICE` 才为真，由 superbuild 统一启动 device 构建。`calc_device_packages()` 已排除 `ge-executor` 和 `ge-compiler`。
 
 ### 步骤 5：引入依赖包
 

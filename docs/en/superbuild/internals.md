@@ -107,12 +107,12 @@ endif()
 
 | Function | Behavior When `TOPLEVEL_PROJECT OFF` | Reason |
 |------|-------------------------------|------|
-| `set_cann_cpack_config` | Returns directly | Packaging is managed uniformly by the superbuild |
+| `set_cann_cpack_config` | Configures packaging for requested packages in unified builds | Matches `BELONG_TO` or the component name against `CANN_PACKAGES` |
 | `add_cann_device_project` | Returns directly | Device builds are managed uniformly by the superbuild's ExternalProject |
 | `check_cann_pkg_build_deps` | Returns directly | Dependency checks are performed uniformly by the superbuild |
-| `set_cann_subprj_package` | Returns directly | Sub-project packaging is managed uniformly by the superbuild |
+| `set_cann_subprj_package` | Runs only with the `SUPERBUILD` argument | The device entry point uses it to package subprojects together |
 | `add_cann_third_party` | Runs only when `ENABLE_UNIFIED_BUILD` is set | In a joint build, third-party libraries are incorporated uniformly by the superbuild |
-| `find_cann_package` | `find_package` is invoked only for binary components; skipped for the rest | The targets are already in the same CMake context |
+| `find_cann_package` | Looks up binary components and handles `ASC` and `asc` specially | Source builds provide the other targets |
 | `init_cann_project` | Runs normally | Idempotency-protected; only the first of multiple calls takes effect |
 | `set_cann_package` | Runs normally | Version declarations are needed in every mode |
 | `set_cann_build_dependencies` | Runs normally | Dependency declarations are needed in every mode |
@@ -120,12 +120,13 @@ endif()
 
 #### `ENABLE_UNIFIED_BUILD`
 
-`ENABLE_UNIFIED_BUILD` re-enables some functions when `TOPLEVEL_PROJECT` is `OFF`, for unified multi-repo build scenarios (such as device-side builds). Its effects:
+`build.sh` sets `ENABLE_UNIFIED_BUILD=TRUE` for joint builds. This enables `add_cann_third_party()` and `set_cann_cpack_config()`. The latter checks the package named by `BELONG_TO`, falling back to the component name. It continues only if that name is in `CANN_PACKAGES`.
 
-- Functions such as `set_cann_cpack_config`, `add_cann_third_party`, and `find_cann_package` resume execution when `ENABLE_UNIFIED_BUILD` is `ON`
-- However, `set_cann_cpack_config` additionally checks whether the component is in the `CANN_PACKAGES` list, taking effect only for the target packages
+`find_cann_package()` checks dependencies separately. In a joint build it applies these rules in order.
 
-In short: `TOPLEVEL_PROJECT` indicates "whether the current project is a standalone top-level project" — `ON` means a standalone single-repo build, and `OFF` means a multi-repo joint build (superbuild-driven); `ENABLE_UNIFIED_BUILD` is the secondary switch for "whether a sub-project participates in the unified build" in a multi-repo joint build.
+1. If the component is in `CANN_BINARY_COMPONENTS` or `CANN_BINARY_COMPONENTS_ALL` is true, call `find_package()` with the original arguments.
+2. Otherwise, for `ASC` or `asc`, add `CUSTOM_ASC_CMAKE_PATH` to `PATHS` and call `find_package()`.
+3. For all other components, skip lookup and use the targets provided by the source build.
 
 #### Other Global Variables
 
@@ -215,7 +216,9 @@ DEVICE_CANN_PACKAGES        = [hcomm]            (of which those that are target
 
 ### Step 4: Device Build Switch
 
-The device build requires both: `CANN_SUPERBUILD_BUILD_DEVICE` is true (the user did not specify `--build_host_only`), and `DEVICE_CANN_PACKAGES` is non-empty (packages needing device compilation exist). `ge-executor`/`ge-compiler` are already excluded in `calc_device_packages` and never trigger a device build by mistake. When cmake is invoked directly by the user (without `build.sh`), `ENABLE_BUILD_DEVICE` is undefined and is treated as enabled by default.
+1. The superbuild saves the user's `ENABLE_BUILD_DEVICE` value in `CANN_SUPERBUILD_BUILD_DEVICE`. An unspecified value defaults to `TRUE`. `build.sh --build_host_only` explicitly passes `OFF`.
+2. Before adding component directories, the superbuild sets `ENABLE_BUILD_DEVICE` to `FALSE` for subprojects to prevent duplicate cross-compilation.
+3. The superbuild sets `SUPERBUILD_ENABLE_DEVICE` to true and starts the device build only if `CANN_SUPERBUILD_BUILD_DEVICE` is true and `DEVICE_CANN_PACKAGES` is nonempty. `calc_device_packages()` already excludes `ge-executor` and `ge-compiler`.
 
 ### Step 5: Incorporate Dependent Packages
 
