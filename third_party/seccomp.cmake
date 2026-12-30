@@ -41,9 +41,9 @@ else()
         EXCLUDE_FROM_ALL TRUE
     )
 
-  ExternalProject_Get_Property(external_seccomp SOURCE_DIR)
-  set(LIB_SECCOMP_INCLUDE_PATH ${SOURCE_DIR}/include)
-  set(seccomp_download_dependent TRUE)
+    ExternalProject_Get_Property(external_seccomp SOURCE_DIR)
+    set(LIB_SECCOMP_INCLUDE_PATH ${SOURCE_DIR}/include)
+    set(seccomp_download_dependent TRUE)
 endif()
 
 add_library(seccomp_headers INTERFACE)

@@ -64,7 +64,6 @@ else()
         NO_CMAKE_FIND_ROOT_PATH)
 endif()
 
-
 include(FindPackageHandleStandardArgs)
 find_package_handle_standard_args(unified_dlog
     FOUND_VAR

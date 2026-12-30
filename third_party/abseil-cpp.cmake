@@ -88,7 +88,13 @@ else()
         URL_HASH SHA256=987ce98f02eefbaf930d6e38ab16aa05737234d7afbab2d5c4ea7adbe50c28ed
         SOURCE_DIR ${ABS_INSTALL_DIR}
         TIMEOUT 300
-        PATCH_COMMAND patch --forward --batch --quiet -r - -p1 < ${CMAKE_CURRENT_LIST_DIR}/patch/protobuf-hide_absl_symbols.patch && patch --forward --batch --quiet -r - -p1 < ${ABSL_CVE_PATCH_FILE} && patch --forward --batch --quiet -r - -p1 < ${CMAKE_CURRENT_LIST_DIR}/patch/fix-gcc15-gcc16-container-memory-cstdint.patch
+        PATCH_COMMAND
+            patch --forward --batch --quiet -r - -p1
+                < ${CMAKE_CURRENT_LIST_DIR}/patch/protobuf-hide_absl_symbols.patch
+            && patch --forward --batch --quiet -r - -p1
+                < ${ABSL_CVE_PATCH_FILE}
+            && patch --forward --batch --quiet -r - -p1
+                < ${CMAKE_CURRENT_LIST_DIR}/patch/fix-gcc15-gcc16-container-memory-cstdint.patch
         CONFIGURE_COMMAND ""
         BUILD_COMMAND ""
         INSTALL_COMMAND ""

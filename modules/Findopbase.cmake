@@ -9,78 +9,78 @@
 # -----------------------------------------------------------------------------------------------------------
 
 if(OPBASE_FOUND)
-  message(STATUS "OpBase has been found")
-  return()
+    message(STATUS "OpBase has been found")
+    return()
 endif()
 
 include(FindPackageHandleStandardArgs)
 
 set(OPBASE_HEAD_SEARCH_PATHS
-  ${ASCEND_DIR}/${SYSTEM_PREFIX}/pkg_inc
-  ${TOP_DIR}/ops-base/pkg_inc             # compile with ci
+    ${ASCEND_DIR}/${SYSTEM_PREFIX}/pkg_inc
+    ${TOP_DIR}/ops-base/pkg_inc             # compile with ci
 )
 
 set(OPBASE_LIB_SEARCH_PATHS ${ASCEND_DIR}/${SYSTEM_PREFIX})
 
 find_path(OPBASE_INC_DIR
-  NAMES op_common/op_host/util/opbase_export.h
-  PATHS ${OPBASE_HEAD_SEARCH_PATHS}
-  NO_CMAKE_SYSTEM_PATH
-  NO_CMAKE_FIND_ROOT_PATH
+    NAMES op_common/op_host/util/opbase_export.h
+    PATHS ${OPBASE_HEAD_SEARCH_PATHS}
+    NO_CMAKE_SYSTEM_PATH
+    NO_CMAKE_FIND_ROOT_PATH
 )
 
 find_library(OPBASE_LIB_DIR
-  NAME ops_base
-  PATHS ${OPBASE_LIB_SEARCH_PATHS}
-  PATH_SUFFIXES lib64
-  NO_CMAKE_SYSTEM_PATH
-  NO_CMAKE_FIND_ROOT_PATH
+    NAME ops_base
+    PATHS ${OPBASE_LIB_SEARCH_PATHS}
+    PATH_SUFFIXES lib64
+    NO_CMAKE_SYSTEM_PATH
+    NO_CMAKE_FIND_ROOT_PATH
 )
 
 find_package_handle_standard_args(opbase
     REQUIRED_VARS
-      OPBASE_INC_DIR
+        OPBASE_INC_DIR
 )
 
 if(PRODUCT_SIDE STREQUAL "device")
-  find_package(aicpu_context)
+    find_package(aicpu_context)
 endif()
 
 if(NOT opbase_FOUND)
-  return()
+    return()
 endif()
 
 get_filename_component(OPBASE_INC_DIR ${OPBASE_INC_DIR} REALPATH)
 if(OPBASE_LIB_DIR)
-  get_filename_component(OPBASE_LIB_DIR ${OPBASE_LIB_DIR} REALPATH)
-  add_library(opsbase SHARED IMPORTED)
-  set_target_properties(opsbase PROPERTIES
-    INTERFACE_INCLUDE_DIRECTORIES ${OPBASE_INC_DIR}
-    IMPORTED_LOCATION ${OPBASE_LIB_DIR}
-  )
-  add_library(ops_base SHARED IMPORTED)
-  set_target_properties(ops_base PROPERTIES
-    INTERFACE_INCLUDE_DIRECTORIES ${OPBASE_INC_DIR}
-    IMPORTED_LOCATION ${OPBASE_LIB_DIR}
-  )
+    get_filename_component(OPBASE_LIB_DIR ${OPBASE_LIB_DIR} REALPATH)
+    add_library(opsbase SHARED IMPORTED)
+    set_target_properties(opsbase PROPERTIES
+        INTERFACE_INCLUDE_DIRECTORIES ${OPBASE_INC_DIR}
+        IMPORTED_LOCATION ${OPBASE_LIB_DIR}
+    )
+    add_library(ops_base SHARED IMPORTED)
+    set_target_properties(ops_base PROPERTIES
+        INTERFACE_INCLUDE_DIRECTORIES ${OPBASE_INC_DIR}
+        IMPORTED_LOCATION ${OPBASE_LIB_DIR}
+    )
 else()
-  if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
-    message(STATUS "Cannot find library ops_base")
-  endif()
+    if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+        message(STATUS "Cannot find library ops_base")
+    endif()
 endif()
 
 if(OPBASE_FOUND)
-  if(NOT OPBASE_FIND_QUIETLY)
-    message(STATUS "Found OPBASE include:${OPBASE_INC_DIR}")
-    message(STATUS "Found OPBASE lib:${OPBASE_LIB_DIR}")
-  endif()
-  set(OPBASE_INC_DIRS
-    ${OPBASE_INC_DIR}
-    ${OPBASE_INC_DIR}/op_common
-    ${OPBASE_INC_DIR}/op_common/op_host
-  )
-  add_library(opbase_headers INTERFACE IMPORTED)
-  set_target_properties(opbase_headers PROPERTIES
-    INTERFACE_INCLUDE_DIRECTORIES "${OPBASE_INC_DIRS}"
-  )
+    if(NOT OPBASE_FIND_QUIETLY)
+        message(STATUS "Found OPBASE include:${OPBASE_INC_DIR}")
+        message(STATUS "Found OPBASE lib:${OPBASE_LIB_DIR}")
+    endif()
+    set(OPBASE_INC_DIRS
+        ${OPBASE_INC_DIR}
+        ${OPBASE_INC_DIR}/op_common
+        ${OPBASE_INC_DIR}/op_common/op_host
+    )
+    add_library(opbase_headers INTERFACE IMPORTED)
+    set_target_properties(opbase_headers PROPERTIES
+        INTERFACE_INCLUDE_DIRECTORIES "${OPBASE_INC_DIRS}"
+    )
 endif()

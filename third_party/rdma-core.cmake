@@ -71,10 +71,10 @@ else()
             CONFIGURE_COMMAND ""
             BUILD_COMMAND ""
             INSTALL_COMMAND ""
- 	        DOWNLOAD_NO_EXTRACT TRUE
- 	        DOWNLOAD_NO_PROGRESS TRUE
+            DOWNLOAD_NO_EXTRACT TRUE
+            DOWNLOAD_NO_PROGRESS TRUE
             EXCLUDE_FROM_ALL TRUE
- 	    )
+        )
         set(RDMA_CORE_PATCH "${RDMA_CORE_PATCH_PATH}/${RDMA_CORE_PATCH_FILE}")
     else()
         add_custom_target(rdma_core_patch)
