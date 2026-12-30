@@ -13,6 +13,11 @@ if(NOT TOOLCHAIN_DIR)
         "(e.g. -DTOOLCHAIN_DIR=/usr/local/Ascend/cann/toolkit/toolchain/hcc) to locate aarch64-target-linux-gnu-gcc.")
 endif()
 
+get_filename_component(TOOLCHAIN_DIR "${TOOLCHAIN_DIR}" ABSOLUTE)
+if(NOT IS_DIRECTORY "${TOOLCHAIN_DIR}")
+    message(FATAL_ERROR "TOOLCHAIN_DIR does not exist: ${TOOLCHAIN_DIR}")
+endif()
+
 # Forward the compiler root when CMake probes the compiler in a nested try_compile project.
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES TOOLCHAIN_DIR)
 
@@ -22,11 +27,9 @@ set(CMAKE_SYSTEM_PROCESSOR aarch64)
 set(CPU_TYPE aarch64)
 set(CMAKE_C_COMPILER "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-gcc" CACHE PATH "C Compiler")
 set(CMAKE_CXX_COMPILER "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-g++" CACHE PATH "C++ Compiler")
-set(CMAKE_LINKER "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-g++" CACHE PATH "LINKER")
 set(CMAKE_AR "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-ar" CACHE PATH "AR")
 set(CMAKE_RANLIB "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-ranlib" CACHE PATH "RANLIB")
 set(CMAKE_STRIP "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-strip" CACHE PATH "STRIP")
-set(CMAKE_LD "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-ld" CACHE PATH "LD")
 set(CMAKE_NM "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-nm" CACHE PATH "NM")
 set(CMAKE_OBJCOPY "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-objcopy" CACHE PATH "OBJCOPY")
 

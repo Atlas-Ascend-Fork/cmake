@@ -17,6 +17,11 @@ if(NOT TOOLCHAIN_DIR)
         "(e.g. -DTOOLCHAIN_DIR=/usr/lib/llvm-15) to locate clang/lld/llvm-ar.")
 endif()
 
+get_filename_component(TOOLCHAIN_DIR "${TOOLCHAIN_DIR}" ABSOLUTE)
+if(NOT IS_DIRECTORY "${TOOLCHAIN_DIR}")
+    message(FATAL_ERROR "TOOLCHAIN_DIR does not exist: ${TOOLCHAIN_DIR}")
+endif()
+
 # Forward the compiler root when CMake probes the compiler in a nested try_compile project.
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES TOOLCHAIN_DIR)
 
@@ -39,7 +44,6 @@ set(CMAKE_LINKER "${TOOLCHAIN_DIR}/bin/lld" CACHE PATH "LINKER")
 set(CMAKE_AR "${TOOLCHAIN_DIR}/bin/llvm-ar" CACHE PATH "AR")
 set(CMAKE_RANLIB "${TOOLCHAIN_DIR}/bin/llvm-ranlib" CACHE PATH "RANLIB")
 set(CMAKE_STRIP "${TOOLCHAIN_DIR}/bin/llvm-strip" CACHE PATH "STRIP")
-set(CMAKE_LD "${TOOLCHAIN_DIR}/bin/lld" CACHE PATH "LD")
 set(CMAKE_NM "${TOOLCHAIN_DIR}/bin/llvm-nm" CACHE PATH "NM")
 set(CMAKE_OBJCOPY "${TOOLCHAIN_DIR}/bin/llvm-objcopy" CACHE PATH "OBJCOPY")
 
@@ -72,5 +76,7 @@ set(CMAKE_CXX_ARCHIVE_APPEND "<CMAKE_AR> qD <TARGET> <LINK_FLAGS> <OBJECTS>")
 set(CMAKE_CXX_ARCHIVE_FINISH "<CMAKE_RANLIB> -D <TARGET>")
 
 set(CMAKE_SKIP_RPATH TRUE)
+
+set(CMAKE_SKIP_INSTALL_ALL_DEPENDENCY TRUE)
 
 unset(_CANN_REDEFINING_FILE)
