@@ -14,8 +14,12 @@ project(cann_superbuild)
 # superbuild 入口：负责 host 侧直接 add_subdirectory 编译，并在需要时通过
 # ExternalProject 启动独立 CMake 进程交叉编译 device 侧（见文件末尾）。
 # 整体流程：解析依赖 -> host 子目录编译 -> (可选) device 交叉编译 -> 打包。
-include(../function/function.cmake)
+include("${CMAKE_CURRENT_SOURCE_DIR}/../function/function.cmake")
 init_cann_superbuild_project(PRODUCT_SIDE "host" PREPEND_MODULE_PATH)
+if(NOT CANN_PACKAGES)
+    message(FATAL_ERROR "CANN_PACKAGES is not set. Build with 'bash build.sh --pkgs=<PACKAGES>' "
+        "or pass -DCANN_PACKAGES=<PACKAGES>.")
+endif()
 set(BUILD_OPEN_PROJECT TRUE)
 set(PACKAGE_OPEN_PROJECT TRUE)
 # opbase编译依赖BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG设置为TRUE
@@ -73,8 +77,12 @@ endif()
 # 将所有依赖包以 add_subdirectory 引入，直接在当前进程编译（区别于 device 的独立进程）。
 get_package_dirs(CANN_DEPEND_PACKAGE_DIRS "${CANN_DEPEND_PACKAGES}")
 foreach(CANN_DEPEND_PACKAGE_DIR IN LISTS CANN_DEPEND_PACKAGE_DIRS)
+    if(NOT IS_DIRECTORY "${CANN_TOP_DIR}/${CANN_DEPEND_PACKAGE_DIR}")
+        message(FATAL_ERROR "Package directory does not exist: ${CANN_TOP_DIR}/${CANN_DEPEND_PACKAGE_DIR}. "
+            "Check the package names passed to --pkgs and the CANN_PACKAGE_DIR_* mappings in superbuild/config.cmake.")
+    endif()
     # 这里不可以使用EXCLUDE_FROM_ALL，cmake会排除install命令，这不是期望的
-    add_subdirectory(${CANN_TOP_DIR}/${CANN_DEPEND_PACKAGE_DIR} ${CANN_DEPEND_PACKAGE_DIR})
+    add_subdirectory("${CANN_TOP_DIR}/${CANN_DEPEND_PACKAGE_DIR}" "${CANN_DEPEND_PACKAGE_DIR}")
 endforeach()
 
 # set_cann_all_targets 的作用：先将 CMAKE_SOURCE_DIR 下所有 target 标记为
@@ -88,7 +96,7 @@ set_cann_all_targets("${CANN_PACKAGE_DIRS}")
 # ExternalProject 通过命令行传递 CMAKE_ARGS，CMake 列表的分号 ";" 会被破坏，
 # 故先将其替换为自定义分隔符 "::"，再由下方 LIST_SEPARATOR :: 还原。
 if(NOT DEFINED DEVICE_TOOLCHAIN_DIR)
-    set(DEVICE_TOOLCHAIN_DIR ${ASCEND_INSTALL_PATH}/toolkit/toolchain/hcc)
+    set(DEVICE_TOOLCHAIN_DIR "${ASCEND_INSTALL_PATH}/toolkit/toolchain/hcc")
 endif()
 if(NOT DEFINED DEVICE_TOOLCHAIN_FILE)
     set(DEVICE_TOOLCHAIN_FILE "${CANN_CMAKE_DIR}/toolchain/aarch64-hcc-toolchain.cmake")
@@ -109,10 +117,17 @@ if(SUPERBUILD_ENABLE_DEVICE)
         list(APPEND EP_CMAKE_ARGS ${DEVICE_EXT_ARGS})
     endif()
 
+    if(NOT EXISTS "${DEVICE_TOOLCHAIN_FILE}")
+        message(FATAL_ERROR "DEVICE_TOOLCHAIN_FILE does not exist: ${DEVICE_TOOLCHAIN_FILE}")
+    endif()
+    if(NOT IS_DIRECTORY "${DEVICE_TOOLCHAIN_DIR}")
+        message(FATAL_ERROR "DEVICE_TOOLCHAIN_DIR does not exist: ${DEVICE_TOOLCHAIN_DIR}")
+    endif()
+
     include(ExternalProject)
     ExternalProject_Add(cann_device
-        SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/device
-        BINARY_DIR ${CMAKE_BINARY_DIR}/device_build
+        SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/device"
+        BINARY_DIR "${CMAKE_BINARY_DIR}/device_build"
         CMAKE_ARGS
             -DENABLE_OPEN_SRC=TRUE
             -DENABLE_UNIFIED_BUILD=TRUE
@@ -139,15 +154,15 @@ if(SUPERBUILD_ENABLE_DEVICE)
     # 在 configure 前创建 CMake File API 的 codemodel-v2 查询文件，
     # 使 CMake 写出 codemodel 响应，供 IDE/工具感知 device 构建结构。
     ExternalProject_Add_Step(cann_device query_codemodel
- 	    COMMAND ${CMAKE_COMMAND} -E make_directory <BINARY_DIR>/.cmake/api/v1/query
- 	    COMMAND ${CMAKE_COMMAND} -E touch <BINARY_DIR>/.cmake/api/v1/query/codemodel-v2
- 	    DEPENDEES patch
- 	    DEPENDERS configure
- 	)
+        COMMAND ${CMAKE_COMMAND} -E make_directory <BINARY_DIR>/.cmake/api/v1/query
+        COMMAND ${CMAKE_COMMAND} -E touch <BINARY_DIR>/.cmake/api/v1/query/codemodel-v2
+        DEPENDEES patch
+        DEPENDERS configure
+    )
     # 将 device 侧产物 device-<pkg>.tar.gz 收集到对应组件，供 host 侧打包流程统一组装。
     foreach(CANN_PACKAGE IN LISTS DEVICE_CANN_PACKAGES)
         install(FILES
-            ${CMAKE_BINARY_DIR}/device_build/device-${CANN_PACKAGE}.tar.gz
+            "${CMAKE_BINARY_DIR}/device_build/device-${CANN_PACKAGE}.tar.gz"
             DESTINATION .
             COMPONENT ${CANN_PACKAGE}
         )

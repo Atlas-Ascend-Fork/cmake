@@ -16,7 +16,7 @@ init_cann_superbuild_project(PRODUCT_SIDE "device" PREPEND_MODULE_PATH)
 
 get_package_dirs(CANN_DEPEND_PACKAGE_DIRS "${CANN_DEPEND_PACKAGES}" "cmake/device")
 foreach(CANN_DEPEND_PACKAGE_DIR IN LISTS CANN_DEPEND_PACKAGE_DIRS)
-    add_subdirectory(${CANN_TOP_DIR}/${CANN_DEPEND_PACKAGE_DIR} ${CANN_DEPEND_PACKAGE_DIR})
+    add_subdirectory("${CANN_TOP_DIR}/${CANN_DEPEND_PACKAGE_DIR}" "${CANN_DEPEND_PACKAGE_DIR}")
 endforeach()
 
 get_package_dirs(CANN_PACKAGE_DIRS "${CANN_PACKAGES}" "cmake/device")
