@@ -16,7 +16,7 @@
 | :------------: |:------------------------------------------------------------------------------------------:|:----------------------------------------------------------| :---------------------------------------------------------- |:-----------------------------------------|
 |  依赖  | 不涉及  | third_party/abseil-cpp.cmake | https://gitcode.com/cann-src-third-party/abseil-cpp/releases/download/20230802.1/abseil-cpp-20230802.1.tar.gz | 从gitcode下载abseil-cpp源码，作用编译依赖 |
 |  依赖  | 不涉及  | third_party/acl_compat.cmake | https://mirrors.huaweicloud.com/artifactory/cann-run/8.5.0/inner/${TARGET_ARCH}/acl-compat_8.5.0_linux-${TARGET_ARCH}.tar.gz | 从huaweicloud下载二进制依赖 |
-|  依赖  | 不涉及  | third_party/benchmark.cmake | https://gitcode.com/cann-src-third-party/benchmark/releases/download/v1.8.3/benchmark-1.8.3.tar.gz | 从gitcode下载benchmark源码，作用编译依赖 |
+|  依赖  | 不涉及  | third_party/benchmark.cmake | https://cann-3rd.obs.cn-north-4.myhuaweicloud.com/benchmark/benchmark-1.9.4.tar.gz | 从华为云 OBS 下载 Benchmark 源码作为编译依赖 |
 |  依赖  | 不涉及  | third_party/boost.cmake | https://gitcode.com/cann-src-third-party/boost/releases/download/v1.87.0/boost_1_87_0.tar.gz | 从gitcode下载boost源码，作用编译依赖 |
 |  依赖  | 不涉及  | third_party/cesc.cmake | https://gitcode.com/cann-src-third-party/libboundscheck/releases/download/v1.1.16/libboundscheck-v1.1.16.tar.gz | 从gitcode下载libboundscheck源码，作用编译依赖 |
 |  依赖  | 不涉及  | third_party/eigen.cmake | https://gitcode.com/cann-src-third-party/eigen/releases/download/5.0.0-h0.trunk/eigen-5.0.0.tar.gz | 从gitcode下载eigen源码，作用编译依赖 |

@@ -9,7 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 include_guard(GLOBAL)
 
-set(BENCHMARK_INSTALL_PATH ${CANN_3RD_LIB_PATH}/lib_cache/benchmark)
+set(BENCHMARK_INSTALL_PATH ${CANN_3RD_LIB_PATH}/lib_cache/benchmark-1.9.4)
 set(BENCHMARK_DOWNLOAD_PATH ${CANN_3RD_LIB_PATH}/benchmark)
 include(GNUInstallDirs)
 set(BENCHMARK_SHARED_LLIBRARY_DIR ${BENCHMARK_INSTALL_PATH}/${CMAKE_INSTALL_LIBDIR}/libbenchmark.so)
@@ -31,13 +31,13 @@ endif()
 
 message(STATUS "[ThirdParty][benchmark] benchmark not found, finding binary file.")
 
-set(REQ_URL "${BENCHMARK_DOWNLOAD_PATH}/benchmark-1.8.3.tar.gz")
+set(REQ_URL "${BENCHMARK_DOWNLOAD_PATH}/benchmark-1.9.4.tar.gz")
 set(BENCHMARK_EXTRA_ARGS "")
 if(EXISTS ${REQ_URL})
     message(STATUS "[ThirdParty][benchmark] ${REQ_URL} found.")
 else()
     message(STATUS "[ThirdParty][benchmark] ${REQ_URL} not found, need download.")
-    set(REQ_URL "https://cann-3rd.obs.cn-north-4.myhuaweicloud.com/benchmark/benchmark-1.8.3.tar.gz")
+    set(REQ_URL "https://cann-3rd.obs.cn-north-4.myhuaweicloud.com/benchmark/benchmark-1.9.4.tar.gz")
     list(APPEND BENCHMARK_EXTRA_ARGS
         DOWNLOAD_DIR ${CANN_3RD_LIB_PATH}/pkg
     )
@@ -54,7 +54,7 @@ if(CMAKE_TOOLCHAIN_FILE)
 endif()
 ExternalProject_Add(benchmark_build
     URL ${REQ_URL}
-    URL_HASH SHA256=6bc180a57d23d4d9515519f92b0c83d61b05b5bab188961f36ac7b06b0d9e9ce
+    URL_HASH SHA256=b334658edd35efcf06a99d9be21e4e93e092bd5f95074c1673d5c8705d95c104
     TIMEOUT 300
     ${BENCHMARK_EXTRA_ARGS}
     CONFIGURE_COMMAND ${CMAKE_COMMAND}
