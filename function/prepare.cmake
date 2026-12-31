@@ -1490,10 +1490,10 @@ function(generate_cann_protobuf comp c_var h_var)
     set(${h_var})
     set(_protoc_grogram $<TARGET_FILE:host_protoc>)
 
-    set(extra_option "")
+    set(extra_option)
     foreach(arg IN LISTS CANN_UNPARSED_ARGUMENTS)
         if("${arg}" MATCHES "--proto_path")
-            set(extra_option ${arg})
+            list(APPEND extra_option "${arg}")
         endif()
     endforeach()
 
